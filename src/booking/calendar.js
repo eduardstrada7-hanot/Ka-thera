@@ -309,7 +309,7 @@ function editorHtml({ state, cells, today, zone, atStart, atEnd, taken }) {
         ${err("notes")}
       </div>
     </div>
-    <p id="notes-privacy" class="privacy">Please do not include symptoms, history, or other health details. This form is for scheduling only. Clinical conversation belongs in session, where confidentiality is discussed with you directly.</p>
+    <p id="notes-privacy" class="privacy">Please do not include symptoms, history, or other health details. This form is for scheduling only. That conversation belongs in session, where confidentiality is discussed with you directly.</p>
     <p class="delivery-hint">${deliveryHint()}</p>
     <div class="hp" aria-hidden="true">
       <label for="company">Company</label>

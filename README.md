@@ -1,6 +1,6 @@
 # Kamela — behavioral psychology practice site
 
-A static site for Kamela’s independent private practice in Philadelphia. It offers outpatient behavioral therapy — mental health, substance use counseling, family support for adults, trauma-informed care, and coordination with other providers — as a private, one-clinician practice. It is not part of the City of Philadelphia, DBHIDS, or Community Behavioral Health, and it does not claim inpatient, residential, medication, or 24-hour crisis services.
+A static site for Kamela’s independent private practice in Philadelphia. It offers outpatient behavioral therapy — mental health, substance use counseling, family support for adults, trauma-informed care, and coordination with other providers — as a private practice with one dedicated therapist. It is not part of the City of Philadelphia, DBHIDS, or Community Behavioral Health, and it does not claim inpatient, residential, medication, or 24-hour crisis services.
 
 Nothing here is a real biography, license, fee, address, or client review. Bracketed text and the sample testimonials are placeholders.
 
@@ -47,7 +47,7 @@ Edit `src/config/site.js`. The page copies these into the about facts, FAQ, cont
 | `cityLine` | `Philadelphia, PA` |
 | `regionServed` | In person in Philadelphia and virtual — confirm the Pennsylvania license covers this |
 | `languages` | `[Languages]` |
-| `address` | `[Philadelphia street address, or city only]` — many clinicians list only a city until someone is booked |
+| `address` | `[Philadelphia street address, or city only]` — many therapists list only a city until someone is booked |
 | `phoneDisplay` | `[Phone number]` |
 | `email` | `[email@example.com]` |
 | `feeIndividual` | `[Individual session fee]` |
