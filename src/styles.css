@@ -359,6 +359,46 @@ h2 { font-size: clamp(2.4rem, 5vw, 3.7rem); color: var(--sage-deep); }
   font-size: 0.92rem;
 }
 
+.adds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  margin-top: 2rem;
+}
+
+.adds article {
+  background: var(--paper);
+  padding: 1.15rem 1.1rem 1.3rem;
+  margin: 0;
+}
+
+.adds h3 {
+  font-size: 1.45rem;
+  color: var(--sage-deep);
+  margin-bottom: 0.35rem;
+}
+
+.adds p { color: var(--ink-soft); font-size: 0.95rem; }
+
+.scope-list {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scope-list li {
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+}
+
+.scope-list li:last-child { border-bottom: 1px solid var(--line); }
+.scope-list strong { color: var(--sage-deep); font-weight: 500; }
+
+.crisis a, .faq-panel a { text-underline-offset: 0.18em; }
+
 .booking-card {
   background: var(--paper);
   border: 1px solid var(--line);
@@ -559,6 +599,7 @@ h2 { font-size: clamp(2.4rem, 5vw, 3.7rem); color: var(--sage-deep); }
 .crisis { background: #2a211c; color: #f4efe6; padding: 1.35rem 0; }
 .crisis p { font-size: 0.98rem; }
 .crisis a { color: #f4efe6; }
+.faq-panel a { color: var(--sage-deep); }
 
 .reveal {
   opacity: 0;

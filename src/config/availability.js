@@ -20,8 +20,8 @@
  * A 15-minute consultation uses the same grid so the hour is not double-booked.
  */
 export const availability = {
-  timezone: "",
-  timezoneLabel: "[Time zone — e.g. Central Time]",
+  timezone: "America/New_York",
+  timezoneLabel: "Eastern Time",
   weekStartsOn: 0,
   bookingWindowDays: 56,
   leadTimeHours: 24,

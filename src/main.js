@@ -45,10 +45,10 @@ function applySite() {
     }
   });
 
-  const title = `${site.name} — Behavioral Psychology Private Practice`;
+  const title = `${site.name} — Private Behavioral Therapy in Philadelphia`;
   document.title = title;
   const ogTitle = document.querySelector('meta[property="og:title"]');
-  if (ogTitle) ogTitle.setAttribute("content", `${site.name} — Behavioral Psychology`);
+  if (ogTitle) ogTitle.setAttribute("content", `${site.name} — Private Behavioral Therapy in Philadelphia`);
 
   if (site.url) {
     ensureMeta("link", "canonical", site.url);
@@ -59,12 +59,17 @@ function applySite() {
       const data = {
         "@context": "https://schema.org",
         "@type": "ProfessionalService",
-        name: `${site.name} — Behavioral Psychology`,
+        name: `${site.name} — Private Behavioral Therapy`,
         url: site.url,
         telephone: site.phoneDisplay,
         email: site.email,
-        address: site.address,
-        areaServed: site.regionServed,
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: site.address,
+          addressLocality: "Philadelphia",
+          addressRegion: "PA",
+        },
+        areaServed: "Philadelphia, PA",
       };
       const script = document.createElement("script");
       script.type = "application/ld+json";

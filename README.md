@@ -1,6 +1,6 @@
 # Kamela — behavioral psychology practice site
 
-A static site for Kamela’s private practice. It is a single page: hero, about, approach, services, what to expect, sample testimonials, FAQ, an in-site booking calendar, contact, and a crisis line in the footer.
+A static site for Kamela’s independent private practice in Philadelphia. It offers outpatient behavioral therapy — mental health, substance use counseling, family support for adults, trauma-informed care, and coordination with other providers — as a private, one-clinician practice. It is not part of the City of Philadelphia, DBHIDS, or Community Behavioral Health, and it does not claim inpatient, residential, medication, or 24-hour crisis services.
 
 Nothing here is a real biography, license, fee, address, or client review. Bracketed text and the sample testimonials are placeholders.
 
@@ -43,16 +43,16 @@ Edit `src/config/site.js`. The page copies these into the about facts, FAQ, cont
 | Field | Current placeholder |
 | --- | --- |
 | `name` | Kamela (add a surname here if you want it in the header, title, and footer) |
-| `license` | `[License type and number]` |
-| `cityLine` | `[City, State]` |
-| `regionServed` | `[Regions where you are licensed to practice]` |
+| `license` | `[Pennsylvania license type and number]` |
+| `cityLine` | `Philadelphia, PA` |
+| `regionServed` | In person in Philadelphia and virtual — confirm the Pennsylvania license covers this |
 | `languages` | `[Languages]` |
-| `address` | `[Street address, or city only]` — many clinicians list only a city until someone is booked |
+| `address` | `[Philadelphia street address, or city only]` — many clinicians list only a city until someone is booked |
 | `phoneDisplay` | `[Phone number]` |
 | `email` | `[email@example.com]` |
 | `feeIndividual` | `[Individual session fee]` |
 | `feeDue` | `[When payment is due]` |
-| `insurance` | `[Insurance note — …]` |
+| `insurance` | `[Private pay, out of network, or enrolled with Medicaid / Community Behavioral Health — replace this sentence.]` |
 | `cancellation` | `[Cancellation policy — …]` |
 | `sessionLength` | `50 minutes` (keep this aligned with the session types below) |
 | `virtualPlatform` | `[HIPAA-ready video platform]` |
@@ -77,8 +77,8 @@ All opening hours, closures, and session types are in `src/config/availability.j
 - `dateOverrides`: a date mapped to its own list. An override replaces that day’s weekly hours. `[]` closes a day that would otherwise be open.
 - `leadTimeHours`: how far ahead a slot must be. `24` means nothing in the next day is offered.
 - `bookingWindowDays`: how far into the future people can request.
-- `timezone`: an IANA name such as `"America/Chicago"`. Leave `""` until you know it. Empty means the visitor’s device clock, and the calendar says so.
-- `timezoneLabel`: what people should read, such as `"Central Time"`.
+- `timezone`: `America/New_York` for Philadelphia. Change it only if the practice clock should differ.
+- `timezoneLabel`: `Eastern Time`.
 - `sessionTypes`: the choices on the form. Space the weekly slots far enough apart for the longest session. The 15-minute consultation uses the same grid so that hour is not double-booked.
 
 This calendar is the practice’s front door, not a confirmed hold. Copy on the page says a request is not an appointment until you reply.
