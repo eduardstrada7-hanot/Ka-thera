@@ -191,7 +191,7 @@ export const panel =
     color+=tint*.32*edge;
     color+=vec3(.8,.94,1.)*(.36+.45*gloss)*exp(-abs(dist+.003)*520.);
     color+=vec3(.72,.88,1.)*.32*exp(-abs(dist+.012)*450.);
-    color=mix(color,vec3(1.015),texture2D(label,uv).a*(1.-zoom));
+    color=mix(color,vec3(1.015),texture2D(label,vec2(.5+lens.x*max(1.,min(1.164,aspect*1.28)),uv.y)).a*(1.-zoom));
     gl_FragColor=vec4(linearize(color),opacity);
   }
 `;

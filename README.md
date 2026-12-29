@@ -30,6 +30,10 @@ The Vite build type-checks the application and outputs a static site. React driv
 - `useJourney.ts` links Lenis to ScrollTrigger. Move with the wheel, touch, page or arrow keys. Use Home and End for the endpoints. In the gallery, select a panel or use View details. Escape returns to the same scroll position.
 - Practice questions and contact controls are in `src/main.tsx`. The calendar uses the existing availability and submission modules. The default sharing image lives at `assets/images/og-card.jpg`.
 
+## Brain sculpture
+
+The paired hemispheres in `src/journey/cortex.ply` adapt the [FreeSurfer fsaverage5 template](https://nilearn.github.io/stable/modules/description/fsaverage5.html) distributed with Nilearn 0.14.1. The mesh uses smoothed and quantized coordinates, with shading weights derived from the original sulcal depth and local surface curvature. `brain.ts` adds a stylized cerebellum and brainstem. This is an artistic illustration. The [FreeSurfer license and attribution](public/brain-license.txt) travel with the PLY header and the static build.
+
 ## Before publishing
 
 Confirm the services, contact details, license, fees and practice policies in `src/config/site.js` and the public wording in `src/main.tsx`, `src/journey/story.ts` and `index.html`. The interface hides incomplete contact and license fields. The delivery options are described below.

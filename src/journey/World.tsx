@@ -5,7 +5,8 @@ import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import * as T from "three";
 import { landscape, lettering, randomSource } from "./art";
 import { atmosphere, clipVertex, panel, particleFragment, particleVertex, surfaceVertex } from "./shaders";
-import { cortex, emblem, finish, laboratory, portal, type Uniforms } from "./objects";
+import { cortex, useHemispheres } from "./brain";
+import { emblem, finish, laboratory, portal, type Uniforms } from "./objects";
 import { care, clamp, gallery, lab, motion, step } from "./story";
 
 const small = matchMedia("(max-width: 720px)").matches || navigator.hardwareConcurrency <= 4;
@@ -36,7 +37,7 @@ function particles(u: Uniforms, layer: number, n: number) {
   return cloud;
 }
 
-function build(texture: T.Texture) {
+function build(texture: T.Texture, template: T.BufferGeometry) {
   const u = {
     env: { value: texture },
     time: { value: 0 },
@@ -72,7 +73,7 @@ function build(texture: T.Texture) {
   const dust = particles(u, 2, small ? 1400 : 5300);
   dust.renderOrder = 12;
   const gate = portal(u),
-    brain = cortex(u),
+    brain = cortex(u, template),
     tunnel = laboratory(u),
     seal = emblem(u);
   const type = new T.Mesh(
@@ -131,7 +132,8 @@ function Scene({ ready, low, downgrade }: { ready: () => void; low: boolean; dow
     Math.round(size.height * (low ? 0.86 : 1)),
     { type: T.UnsignedByteType, depthBuffer: false },
   );
-  const world = useMemo(() => build(target.texture), [target.texture]);
+  const template = useHemispheres();
+  const world = useMemo(() => build(target.texture, template), [target.texture, template]);
   const { u, sky, stars, river, dust, gate, brain, tunnel, seal, type, cards } = world;
   const stats = useRef({ frames: 0, elapsed: 0, mouse: new T.Vector2() }).current;
 
@@ -275,10 +277,20 @@ function Scene({ ready, low, downgrade }: { ready: () => void; low: boolean; dow
     type.scale.set(tw, (tw * 2) / 3, 1);
     type.position.set(mobile ? 0 : -w * 0.421 + tw / 2, mobile ? -1.09 : 0.18, 0);
     type.material.opacity = step(0.6, 1.65, t) * (1 - step(1.04, 1.49, p));
-    brain.visible = p > 1.1 && p < lab;
-    brain.position.set(0, -0.12 + (1 - fly) * 7, 0);
-    brain.scale.setScalar((mobile ? 0.68 : 1.03) * fly);
-    brain.rotation.set(0.06 * Math.cos(t * 0.42), 0.37 + t * 0.22 + slot * 0.56, -0.1);
+    // Reveal the entire brain before the panels rise, then leave the cortex in view.
+    const orbit = step(1.62, 2, p);
+    const brainScale = mobile ? Math.min(0.76, aspect * 1.59) : 0.86;
+    const reveal = step(1.25, 1.54, p) * (1 - enterLab);
+    brain.visible = reveal > 0.001;
+    brain.position.set(0, mix(0.15, mobile ? 1.65 : 1.97, orbit), 0);
+    brain.scale.setScalar(brainScale * reveal * mix(mobile ? 1.13 : 1.68, 1, orbit));
+    brain.rotation.set(
+      0.19 + 0.05 * Math.cos(t * 0.42),
+      -1.04 + 0.38 * Math.sin(t * 0.32 + slot * 1.35) + 0.3 * mx,
+      -0.025,
+      "YXZ",
+    );
+    const drop = mobile ? 0.71 : 1.04;
     const radius = (10 * (mobile ? 0.96 : 0.674) * w) / (10 + (mobile ? 0.96 : 0.674) * w);
     const cardWidth = Math.min(
       ((mobile ? 0.79 : 0.511) * w * (10 - radius)) / 10,
@@ -291,7 +303,7 @@ function Scene({ ready, low, downgrade }: { ready: () => void; low: boolean; dow
         active = step(0.2, 1, side);
       const focus = step(0.12, 1, side);
       const chosen = selected === i ? zoom : 0;
-      const alpha = step(1.24, 1.91, p) * (1 - step(lab - 0.97, lab - 0.18, p));
+      const alpha = step(1.63, 1.98, p) * (1 - step(lab - 0.97, lab - 0.18, p));
       // The helix is continuous in height. Rear panels fade at the winding seam.
       const visible = alpha * (1 - step(2.12, 3.95, Math.abs(delta))) * (0.42 + 0.58 * active);
       const uniforms = card.material.uniforms;
@@ -299,12 +311,16 @@ function Scene({ ready, low, downgrade }: { ready: () => void; low: boolean; dow
       if (!card.visible) return;
       card.position.set(
         radius * Math.sin(a),
-        -delta * (mobile ? 0.57 : 0.85) + 0.052 * Math.sin(t * 0.8 + i) + -(1 - leave) * 4.6 + enterLab * 5,
+        -delta * (mobile ? 0.45 : 0.53) +
+          0.052 * Math.sin(t * 0.8 + i) -
+          ((drop * (10 - radius)) / 10) * (1 - chosen) -
+          (1 - orbit) * 4.6 +
+          enterLab * 5,
         radius * side + chosen * (10 - radius) * 0.31,
       );
       card.rotation.set(-0.035, a * 0.79, -0.025 * Math.sin(a));
       const cw = cardWidth * (1 + 0.45 * chosen);
-      card.scale.set(cw, cw / 1.65, 1);
+      card.scale.set(cw, cw / (mobile ? 1.65 : 1.92), 1);
       uniforms.opacity.value = visible * (1 - zoom + chosen);
       uniforms.focus.value = focus;
       uniforms.hover.value = T.MathUtils.damp(uniforms.hover.value, motion.hover === i ? 1 : 0, 6, dt);

@@ -76,61 +76,6 @@ export function portal(u: Uniforms) {
   return group;
 }
 
-// Paired cortical lobes. Displace the surface along folded contours, leaving
-// a sagittal fissure, then draw the lower lobes down into a twisted glass stem.
-export function cortex(u: Uniforms) {
-  const group = new T.Group();
-  const clear = crystal(u, 0.19),
-    chrome = crystal(u, 0.65);
-  const { sin, cos } = Math;
-  for (const side of [-1, 1]) {
-    const geo = new T.SphereGeometry(1, 180, 136);
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i),
-        y = pos.getY(i),
-        z = pos.getZ(i);
-      const a = x * 6 + sin(5 * y + 2 * z),
-        b = y * 7 + 1.45 * sin(z * 6 + 2 * x),
-        c = z * 6 + sin(x * 4 + 2 * y);
-      const pattern = sin(a) * cos(b) + sin(b) * cos(c) + sin(c) * cos(a);
-      const fold = 1 - 0.14 * Math.exp(-3.6 * pattern * pattern) + 0.018 * sin(b * 3 + a);
-      const twist = 0.4 * y + 0.12 * sin(3 * y);
-      const X = side * (0.74 + 0.71 * x * fold) * (0.9 + 0.1 * y);
-      const Z = 1.52 * z * fold;
-      pos.setXYZ(
-        i,
-        X * cos(twist) - Z * sin(twist),
-        1.69 + y * 1.55 * fold + z * 0.19,
-        Z * cos(twist) + X * sin(twist),
-      );
-    }
-    geo.computeVertexNormals();
-    group.add(new T.Mesh(geo, clear));
-  }
-  const strands: T.BufferGeometry[] = [];
-  for (let i = 0; i < 16; i++) {
-    strands.push(
-      tube(
-        (s) => {
-          const a = (i * tau) / 16 + 9 * s + 0.36 * sin(16 * s);
-          const r = 0.25 + 0.15 * sin(19 * s + i * 0.4) + 0.65 * s ** 3;
-          return new T.Vector3(r * cos(a) + 0.18 * sin(s * 9), s * 5.8 - 4.15, r * sin(a));
-        },
-        i % 4 === 0 ? 0.115 : 0.05,
-      ),
-    );
-  }
-  group.add(new T.Mesh(mergeGeometries(strands), clear));
-  for (let i = 0; i < 15; i++) {
-    const mesh = new T.Mesh(new T.TorusGeometry(0.44 + 0.23 * (i / 15) ** 2, 0.092, 8, 7), chrome);
-    mesh.rotation.set(1.42, i * 0.17, 0.42 * i, "YXZ");
-    mesh.position.set(0.18 * sin(i * 0.52), -3.85 + i * 0.31, 0);
-    group.add(mesh);
-  }
-  return group;
-}
-
 export function laboratory(u: Uniforms) {
   const group = new T.Group();
   const metal = crystal(u, 0.83, 1);
