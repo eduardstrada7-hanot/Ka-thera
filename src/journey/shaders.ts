@@ -64,7 +64,7 @@ export const particleVertex = /* glsl */ `
   varying vec3 hue;
   varying float lum;
   void main(){
-    float t=time*.24;
+    float t=time*.135;
     float x=seed.x, y=seed.y, z=seed.z, w=seed.w;
     float phase=x*6.2831853;
     float a=t+phase;
@@ -105,7 +105,10 @@ export const particleVertex = /* glsl */ `
     }
     vec4 pos=modelViewMatrix*vec4(p,1.);
     gl_Position=projectionMatrix*pos;
-    gl_PointSize=clamp((.68+2.5*pow(w,5.)+6.*pow(w,80.))*ratio*9./-pos.z,1.,12.*ratio);
+    float diameter=(.68+2.5*pow(w,5.)+6.*pow(w,80.))*ratio*9./max(.1,-pos.z);
+    gl_PointSize=clamp(diameter,2.4,12.*ratio);
+    // Share the energy of subpixel particles across neighbouring pixels.
+    lum*=min(1.,pow(diameter/gl_PointSize,2.));
   }
 `;
 export const particleFragment = /* glsl */ `
@@ -142,20 +145,23 @@ export const glass =
     vec3 I=normalize(vP);
     vec3 N=normalize(vN);
     if(!gl_FrontFacing)N=-N;
-    float fr=pow(1.-abs(dot(I,N)),2.7);
+    float fr=pow(max(0.,1.-abs(dot(I,N))),2.7);
     vec3 R=reflect(I,N);
     vec3 T=refract(I,N,.68);
     vec2 uv=gl_FragCoord.xy/resolution;
     vec2 offset=(T.xy-I.xy)*vec2(1./aspect,1.)*.31;
-    vec3 bg=vec3(texture2D(env,uv+offset*1.12).r,texture2D(env,uv+offset).g,texture2D(env,uv+offset*.87).b);
+    vec3 bg=vec3(textureLod(env,uv+offset*1.12,2.).r,textureLod(env,uv+offset,2.).g,textureLod(env,uv+offset*.87,2.).b);
     vec3 through=pow(max(bg,vec3(.0001)),vec3(.4545));
     vec3 spectrum=.5+.5*cos(vec3(0.,2.,4.)+12.*R.y+4.*R.x+time*.5);
     vec3 reflection=studio(R);
     vec3 color=mix(through*.83+studio(-T)*.36,reflection,.23+.72*metal);
     color+=reflection*(.3+.6*fr)+fr*(.45+.53*spectrum);
-    color+=spectrum*.16*pow(1.-abs(N.z),.7);
+    color+=spectrum*.16*pow(max(0.,1.-abs(N.z)),.7);
+    // Blend subpixel highlights into the studio light on fine engravings and wires.
+    float footprint=length(fwidth(N));
+    color=mix(color,.27+.55*mix(tint,accent,.5),smoothstep(.15,.93,footprint)*.85);
     float cuts=smoothstep(.82,.98,sin(vUv.x*628.32));
-    color+=lines*cuts*(.15+.62*pow(abs(R.z),5.));
+    color+=lines*cuts*(1.-smoothstep(.001,.005,fwidth(vUv.x)))*(.15+.62*pow(abs(R.z),5.));
     gl_FragColor=vec4(linearize(color),opacity);
   }
 `;
@@ -183,7 +189,7 @@ export const panel =
     ref.y+=.006*sin(ref.x*6.+time*.38);
     vec3 scene=texture2D(art,ref).rgb;
     float gloss=pow(max(0.,sin(uv.x*4.+uv.y*1.7+vN.x*3.+.27*time)),8.);
-    vec3 back=texture2D(env,gl_FragCoord.xy/resolution+lens*.024).rgb;
+    vec3 back=textureLod(env,gl_FragCoord.xy/resolution+lens*.024,2.25).rgb;
     vec3 color=scene*(.84+.16*focus+.15*hover);
     color*=.54+.46*smoothstep(.06,.38,length(lens*vec2(.68,1.)));
     color+=pow(max(back,vec3(.0)),vec3(.5))*.27;
@@ -191,7 +197,7 @@ export const panel =
     color+=tint*.32*edge;
     color+=vec3(.8,.94,1.)*(.36+.45*gloss)*exp(-abs(dist+.003)*520.);
     color+=vec3(.72,.88,1.)*.32*exp(-abs(dist+.012)*450.);
-    color=mix(color,vec3(1.015),texture2D(label,vec2(.5+lens.x*max(1.,min(1.164,aspect*1.28)),uv.y)).a*(1.-zoom));
+    color=mix(color,vec3(1.015),texture2D(label,vec2(.5+lens.x*(aspect<.91?1.:1.84/1.65),uv.y)).a*(1.-zoom));
     gl_FragColor=vec4(linearize(color),opacity);
   }
 `;
