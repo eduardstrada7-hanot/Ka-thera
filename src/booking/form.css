@@ -1,0 +1,314 @@
+.book-steps {
+  display: flex;
+  gap: 1rem;
+  margin: 0 0 1.25rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.book-steps .is-now {
+  color: var(--sage-deep);
+  box-shadow: inset 0 -1px 0 var(--gold-line);
+}
+.book-steps .is-done {
+  color: var(--sage);
+}
+
+.choices {
+  border: 0;
+  margin: 0 0 1.5rem;
+  padding: 0;
+}
+.choices legend {
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sage);
+  margin-bottom: 0.75rem;
+}
+
+.choice-grid {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.choice {
+  position: relative;
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  background: transparent;
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+}
+
+.choice:has(input:checked) {
+  border-color: var(--sage-deep);
+  background: var(--sage-mist);
+}
+
+.choice:has(input:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.choice-name {
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  line-height: 1.15;
+}
+.choice-meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.book-grid {
+  display: grid;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.cal-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.cal-month {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  color: var(--sage-deep);
+}
+
+.cal-nav {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  cursor: pointer;
+}
+
+.cal-nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.cal-weekdays,
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.25rem;
+}
+
+.cal-weekdays {
+  margin-bottom: 0.35rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+}
+
+.day {
+  aspect-ratio: 1;
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--ink);
+  min-height: 2.75rem;
+}
+
+.day[data-available="true"] {
+  background: var(--sage-mist);
+  color: var(--sage-deep);
+  font-weight: 500;
+}
+.day:disabled {
+  color: #797f99;
+  cursor: default;
+  background: transparent;
+}
+.day.is-selected {
+  background: var(--sage-deep);
+  color: var(--ivory);
+}
+.day-today {
+  box-shadow: inset 0 0 0 1px var(--gold-line);
+}
+.day-out {
+  min-height: 2.6rem;
+}
+
+.tz-note {
+  margin-top: 0.8rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.day-panel h3 {
+  font-size: 1.25rem;
+  color: var(--sage-deep);
+  margin-bottom: 0.8rem;
+}
+.day-empty {
+  color: var(--muted);
+}
+
+.times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.time {
+  min-height: 2.75rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  cursor: pointer;
+}
+
+.time.is-selected {
+  background: var(--sage-deep);
+  color: var(--ivory);
+  border-color: var(--sage-deep);
+}
+
+.book-fields {
+  display: grid;
+  gap: 1rem 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.field label {
+  display: block;
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sage);
+  margin-bottom: 0.15rem;
+}
+
+.optional {
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0.65rem 0;
+  min-height: 2.75rem;
+}
+
+.field textarea {
+  border: 1px solid var(--line);
+  padding: 0.75rem;
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.field.is-invalid input,
+.field.is-invalid textarea {
+  border-color: var(--danger);
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 0.88rem;
+  margin-top: 0.3rem;
+}
+.form-alert {
+  color: var(--danger);
+  margin: 0 0 0.8rem;
+}
+
+.privacy,
+.delivery-hint,
+.noscript-note {
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin: 0.85rem 0;
+}
+
+.hp {
+  position: absolute;
+  left: -9999px;
+  height: 0;
+  overflow: hidden;
+}
+
+.confirm {
+  max-width: 38rem;
+}
+.confirm h3 {
+  font-size: clamp(2.2rem, 4vw, 3rem);
+  margin-bottom: 1rem;
+}
+.confirm-list {
+  margin: 0 0 1rem;
+}
+.confirm-list div {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: 0.5rem;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--line);
+}
+.confirm-list dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.confirm-list dd {
+  margin: 0;
+}
+
+@media (min-width: 700px) {
+  .choice-grid,
+  .book-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .book-grid {
+    grid-template-columns: 1.1fr 1fr;
+  }
+  .field-notes {
+    grid-column: span 2;
+  }
+}
+.day {
+  min-height: 0;
+}
+.book {
+  margin-top: 2rem;
+}
+.book .hp {
+  display: none;
+}
+.choice {
+  border-radius: 12px;
+}
+.choice input {
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
