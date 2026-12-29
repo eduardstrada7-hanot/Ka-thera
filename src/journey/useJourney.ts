@@ -29,8 +29,8 @@ export function useJourney(lite: boolean, setStop: (n: number) => void, open: (i
       motion.position = p;
       setStop(Math.round(p));
       root.style.setProperty("--progress", fraction.toString());
-      root.style.setProperty("--reveal", step(0.18, 0.84, p).toString());
-      root.style.setProperty("--intro", (1 - step(0.08, 0.58, p)).toString());
+      root.style.setProperty("--reveal", step(0.49, 0.86, p).toString());
+      root.style.setProperty("--intro", (1 - step(0.08, 0.46, p)).toString());
       root.style.setProperty("--exit", (1 - step(1.05, 1.47, p)).toString());
     }
     const trigger = ScrollTrigger.create({

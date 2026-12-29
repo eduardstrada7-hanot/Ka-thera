@@ -70,10 +70,14 @@ summary:hover {
   white-space: nowrap;
 }
 .viewport,
-.world,
-.still,
 .loader {
   position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+.world,
+.still {
+  position: absolute;
   inset: 0;
   overflow: hidden;
 }
@@ -147,8 +151,7 @@ nav,
 .circle,
 .menu {
   border: 1px solid #ecf6ff69;
-  background: #080e2466;
-  backdrop-filter: blur(19px);
+  background: linear-gradient(145deg, #151e38db, #060b20d6);
   border-radius: 60px;
   box-shadow: inset 0 1px 8px #bedaff10;
 }
@@ -206,17 +209,32 @@ nav button:hover,
   position: absolute;
   inset: 0;
   opacity: var(--exit);
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr auto 1fr;
+  gap: clamp(15px, 3.6svh, 44px);
+  justify-items: start;
+  padding: 0 8vw;
+  color: #e5efff;
 }
-.kicker,
-.explore,
-.introText,
+/* Keep the heading and its controls on one layout layer. The two secondary
+   rows never change the baseline, including when the button disappears. */
 .hero h1 {
-  position: absolute;
-  left: 8vw;
+  grid-row: 2;
+  grid-column: 1;
+  font: var(--display);
+  font-size: min(7.55vw, 13.2svh);
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 0 24px #91bfff40;
 }
 .kicker {
-  top: calc(47.6% - min(15.8vw, 34vh) - 20px);
-  letter-spacing: 0.21em;
+  grid-row: 1;
+  grid-column: 1;
+  align-self: end;
+  letter-spacing: .21em;
   color: #cbdafa;
   gap: 7px;
 }
@@ -224,20 +242,20 @@ nav button:hover,
   margin-bottom: 0;
 }
 .explore {
-  top: calc(47.6% + min(15.1vw, 33vh) + 14px);
+  grid-row: 3;
+  grid-column: 1;
+  align-self: start;
   pointer-events: auto;
   opacity: var(--intro);
 }
-.hero:has(.introText) .introText {
-  opacity: var(--reveal);
-}
 .introText {
-  left: auto;
+  position: absolute;
   right: 8vw;
-  top: 58%;
-  max-width: 20vw;
-  font-size: clamp(16px, 1.35vw, 25px);
-  line-height: 1.48;
+  top: 59%;
+  width: min(28vw, 32ch);
+  font-size: clamp(14px, min(1.35vw, 2.45svh), 25px);
+  line-height: 1.45;
+  opacity: var(--reveal);
   text-shadow: 0 1px 10px #030514;
 }
 .rail {
@@ -558,13 +576,6 @@ summary {
   top: 24%;
   color: #ffe9a9;
 }
-.lite h1 {
-  top: 47.6%;
-  translate: 0 -50%;
-  font: var(--display);
-  font-size: min(7vw, 14vh);
-  text-transform: uppercase;
-}
 .litePanel {
   position: absolute;
   top: 50%;
@@ -618,26 +629,23 @@ summary {
   }
 }
 @media (max-aspect-ratio: 91/100) {
-  .hero h1,
-  .kicker,
-  .explore,
-  .introText {
-    left: 10vw;
+  .hero {
+    inset: 45% 0 auto;
+    grid-template-rows: auto auto auto;
+    gap: clamp(9px, 1.75svh, 24px);
+    padding: 0 10vw;
   }
-  .lite h1 {
-    font-size: min(13vw, 10vh);
-    top: 64%;
-  }
-  .kicker {
-    top: calc(64% - min(26vw, 16.5svh) - 22px);
-  }
-  .explore,
-  .introText {
-    top: min(81%, calc(64% + min(25vw, 16.5svh) + 12px));
+  .hero h1 {
+    font-size: min(14.2vw, 7.35svh);
+    line-height: 1.06;
   }
   .introText {
-    max-width: 78vw;
-    font-size: 14px;
+    position: static;
+    grid-row: 3;
+    grid-column: 1;
+    width: 100%;
+    font-size: clamp(13px, 1.95svh, 17px);
+    line-height: 1.35;
   }
   .still:not(.warm) svg {
     left: 50%;
@@ -794,11 +802,8 @@ summary {
   }
 }
 @media (max-height: 630px) and (min-aspect-ratio: 91/100) {
-  .kicker {
-    top: 19%;
-  }
-  .explore {
-    top: 77%;
+  .hero h1 {
+    font-size: min(7.55vw, 11.5svh);
   }
   .contact {
     max-height: 52svh;
@@ -812,12 +817,12 @@ summary {
   .kicker {
     display: none;
   }
-  .explore {
-    top: 71%;
+  .hero {
+    gap: 10px;
   }
   .introText {
-    top: 44%;
     font-size: 12px;
+    line-height: 1.28;
   }
   .galleryBar .circle {
     width: 36px;
@@ -847,5 +852,23 @@ summary {
   }
   .galleryBar {
     gap: 6px;
+  }
+}
+
+@media (max-height: 480px) and (min-aspect-ratio: 91/100) {
+  .hero h1 {
+    font-size: min(7.55vw, 9.8svh);
+  }
+  .introText {
+    width: 34vw;
+    top: 55%;
+  }
+}
+@media (max-aspect-ratio: 91/100) and (max-height: 640px) {
+  .hero h1 {
+    font-size: min(14vw, 6.1svh);
+  }
+  .hero {
+    gap: 8px;
   }
 }

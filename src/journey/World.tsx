@@ -3,7 +3,8 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useFBO } from "@react-three/drei/core/Fbo.js";
 import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import * as T from "three";
-import { landscape, lettering, randomSource } from "./art";
+import { prepareLandscapes, lettering } from "./art";
+import { randomSource } from "./landscape";
 import { atmosphere, clipVertex, panel, particleFragment, particleVertex, surfaceVertex } from "./shaders";
 import { spinalColumn } from "./spine";
 import { cortex, useHemispheres } from "./brain";
@@ -78,18 +79,7 @@ function build(texture: T.Texture, template: T.BufferGeometry) {
     spine = spinalColumn(u),
     tunnel = laboratory(u),
     seal = emblem(u);
-  const type = new T.Mesh(
-    plane,
-    new T.MeshBasicMaterial({
-      color: 0xe5efff,
-      map: lettering(["A SPACE", "TO FEEL", "HUMAN."]),
-      transparent: true,
-      alphaTest: 0.025,
-      depthWrite: false,
-    }),
-  );
-  type.renderOrder = 13;
-  scene.add(dust, gate, brain, spine.group, tunnel, seal, type);
+  scene.add(dust, gate, brain, spine.group, tunnel, seal);
   const cards = care.map((item, i) => {
     const mesh = new T.Mesh(
       plane,
@@ -126,7 +116,7 @@ function build(texture: T.Texture, template: T.BufferGeometry) {
         }
       });
   }
-  return { u, scene, sky, stars, river, dust, gate, brain, spine, tunnel, seal, type, cards, dispose };
+  return { u, scene, sky, stars, river, dust, gate, brain, spine, tunnel, seal, cards, dispose };
 }
 
 function Scene({ ready }: { ready: () => void }) {
@@ -143,7 +133,7 @@ function Scene({ ready }: { ready: () => void }) {
   );
   const template = useHemispheres();
   const world = useMemo(() => build(target.texture, template), [target.texture, template]);
-  const { u, sky, stars, river, dust, gate, brain, spine, tunnel, seal, type, cards } = world;
+  const { u, sky, stars, river, dust, gate, brain, spine, tunnel, seal, cards } = world;
   const stats = useRef({
     presented: false,
     frames: 0,
@@ -168,29 +158,23 @@ function Scene({ ready }: { ready: () => void }) {
         ready();
       });
     };
-    // Keep procedural gallery artwork out of the opening camera move.
-    let task = 0;
-    function next() {
-      if (motion.position < 0.1 && stats.time < 1.85) {
-        task = requestAnimationFrame(next);
-        return;
-      }
-      const card = cards
-        .filter((m) => !m.material.uniforms.art.value)
-        .sort(
-          (a, b) =>
-            Math.abs(a.userData.index + gallery - motion.position) -
-            Math.abs(b.userData.index + gallery - motion.position),
-        )[0];
-      if (!card) return;
-      card.material.uniforms.art.value = landscape(card.userData.index);
-      task = requestAnimationFrame(next);
-    }
-    task = requestAnimationFrame(next);
+    const stopPreparing = prepareLandscapes(
+      () =>
+        cards
+          .filter((card) => !card.material.uniforms.art.value)
+          .sort(
+            (a, b) =>
+              Math.abs(a.userData.index + gallery - motion.position) -
+              Math.abs(b.userData.index + gallery - motion.position),
+          )[0]?.userData.index,
+      (i, texture) => {
+        cards[i].material.uniforms.art.value = texture;
+      },
+    );
     return () => {
       cancelAnimationFrame(reveal);
       scene.onAfterRender = previous;
-      cancelAnimationFrame(task);
+      stopPreparing();
       scene.background = null;
       world.dispose();
     };
@@ -248,14 +232,13 @@ function Scene({ ready }: { ready: () => void }) {
     const t = stats.time,
       p = motion.position,
       aspect = size.width / size.height;
-    const mobile = aspect < 0.91;
+    const mobile = aspect <= 0.91;
     const intro = step(0, 0.99, p),
       leave = step(1, 1.88, p);
     const enterLab = step(lab - 1, lab, p),
       gold = step(lab + 0.1, lab + 0.88, p),
       out = step(lab + 1, lab + 2, p);
     const fly = step(1.05, 1.97, p) * (1 - enterLab);
-    const opening = step(0, 1.85, t);
     const current = clamp(p - gallery, 0, care.length - 1);
     const selected = motion.selected;
     const zoom = motion.zoom;
@@ -263,8 +246,8 @@ function Scene({ ready }: { ready: () => void }) {
     const wrap = (d: number) => d - Math.round(d / care.length) * care.length;
     const slot = p - gallery + (selected < 0 ? 0 : wrap(selected - p + gallery) * zoom);
     const x = mix(mobile ? 0.5 : 0.704, mobile ? 0.5 : 0.746, intro);
-    const y = mobile ? 0.728 : 0.512 + 0.148 * intro;
-    const scale = mobile ? Math.min(0.393, aspect * 0.865) : Math.min(1, aspect * 0.69);
+    const y = mobile ? 0.726 : 0.5 + 0.13 * intro;
+    const scale = mobile ? Math.min(0.366, aspect * 0.84) : Math.min(0.91, aspect * 0.59);
     u.center.value.set(mix(x, 0.5, leave), mix(y, 0.5, leave) + 0.282 * out);
     u.time.value = t;
     u.aspect.value = aspect;
@@ -296,11 +279,7 @@ function Scene({ ready }: { ready: () => void }) {
     const mx = stats.mouse.x,
       my = stats.mouse.y;
     const z =
-      10 +
-      2.6 * (1 - opening) -
-      0.66 * intro * (1 - leave) -
-      0.74 * Math.sin(leave * Math.PI) -
-      1.4 * Math.sin(enterLab * Math.PI);
+      10 - 0.66 * intro * (1 - leave) - 0.74 * Math.sin(leave * Math.PI) - 1.4 * Math.sin(enterLab * Math.PI);
     camera.position.set(mx * 0.29, my * 0.21, z);
     camera.lookAt(mx * 0.065, my * 0.046, 0);
     camera.updateMatrixWorld();
@@ -308,22 +287,18 @@ function Scene({ ready }: { ready: () => void }) {
     const fade = 1 - step(1.02, 1.36, p);
     const halo = 1.38;
     gate.visible = fade > 0.001;
-    gate.position.set((x - 0.5) * 7.68 * aspect * halo, (y - 0.5) * 7.68 * halo, 10 * (1 - halo));
+    const haloDepth = z * halo;
+    gate.position.set((x - 0.5) * 0.768 * aspect * haloDepth, (y - 0.5) * 0.768 * haloDepth, z - haloDepth);
     gate.rotation.set(
       0.23 + 0.055 * Math.cos(0.23 * t),
       -0.36 - 0.085 * Math.sin(t * 0.2) - intro * 1.63 - leave * 1.02,
       -0.53 + t * 0.046 + intro * 1.53,
       "ZXY",
     );
-    gate.scale.setScalar(halo * scale * (0.45 + 0.55 * opening) * fade * (1 - 0.41 * intro));
+    gate.scale.setScalar(halo * scale * fade * (1 - 0.41 * intro));
     const w = (7.68 * aspect * z) / 10;
-    const tw = mobile ? Math.min(w * 0.8, z * 0.392) : Math.min(w * (0.421 + intro * 0.082), 6.9);
-    type.visible = p < 1.55;
-    type.scale.set(tw, (tw * 2) / 3, 1);
-    type.position.set(mobile ? 0 : -w * 0.421 + tw / 2, mobile ? -1.09 : 0.18, 0);
-    type.material.opacity = step(0.6, 1.65, t) * (1 - step(1.04, 1.49, p));
-    const brainScale = mobile ? Math.min(0.75, aspect * 1.44) : Math.min(1.42, aspect * 0.83);
-    const sizeFactor = brainScale * fade * (0.56 + 0.44 * opening) * (1 - 0.39 * intro);
+    const brainScale = mobile ? Math.min(0.69, aspect * 1.38) : Math.min(1.32, aspect * 0.78);
+    const sizeFactor = brainScale * fade * (1 - 0.39 * intro);
     brain.visible = fade > 0.001;
     brain.position.set((x - 0.5) * w, (y - 0.5) * 0.768 * z + 0.2 * sizeFactor, 0);
     brain.scale.setScalar(sizeFactor);

@@ -337,14 +337,14 @@ function App() {
         </aside>
         {stop < gallery && (
           <section className="hero">
-            <h1 className={lite ? "" : "sr"}>
+            <div className="kicker micro">Behavioral therapy</div>
+            <h1>
               A space
               <br />
               to feel
               <br />
               human.
             </h1>
-            <div className="kicker micro">Behavioral therapy</div>
             {stop === 0 && (
               <button className="btn explore" onClick={() => go(gallery)}>
                 Explore care <Arrow angle={-45} />
