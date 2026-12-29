@@ -15,64 +15,52 @@ function crystal(base: Uniforms, metal: number, lines = 0) {
   });
 }
 
-function tube(fn: (a: number) => T.Vector3, width: number, closed = false, segments = 160) {
-  const path = new T.CatmullRomCurve3(
-    Array.from({ length: segments + 1 }, (_, i) => fn(i / segments)),
-    closed,
-  );
-  return new T.TubeGeometry(path, segments, width, 8, closed);
-}
+// Polished continuous rings. The fine concentric inlays live in the
+// material so they cannot alternate depth with the glass as it rotates.
+const haloGlass = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vN, vP;
+  uniform sampler2D env;
+  uniform vec2 resolution;
+  uniform float aspect, metal;
+  void main(){
+    vec3 n=normalize(vN), eye=normalize(-vP);
+    vec3 r=reflect(-eye,n);
+    float rim=pow(1.-clamp(dot(eye,n),0.,1.),2.);
+    vec2 uv=gl_FragCoord.xy/resolution;
+    vec2 bend=refract(-eye,n,.7).xy * vec2(.14/aspect,.14);
+    vec3 through=sqrt(textureLod(env,uv+bend,3.).rgb);
+    vec3 ice=vec3(.38,.81,1.);
+    vec3 iris=vec3(.65,.34,1.);
+    vec3 hue=mix(iris,ice,.5+.5*r.x);
+    float key=dot(r,normalize(vec3(-.54,.8,.37)));
+    float shoulder=dot(r,normalize(vec3(.66,-.45,.6)));
+    float light=pow(max(0.,key),5.)+.78*pow(max(0.,shoulder),7.);
+    float groove=cos(31.416*vUv.y);
+    float inlay=smoothstep(.48,1.,groove)*(1.-smoothstep(.025,.095,fwidth(vUv.y)));
+    vec3 c=mix(.67*through,.36*hue,metal)+hue*(.25+.34*rim);
+    c+=vec3(.79,.91,1.)*(.5*rim+.22*inlay+.66*light);
+    gl_FragColor=vec4(pow(c,vec3(2.2)),1.);
+  }
+`;
 
 export function portal(u: Uniforms) {
   const group = new T.Group();
-  const clear = crystal(u, 0.04),
-    silver = crystal(u, 0.88),
-    etched = crystal(u, 0.45, 1);
-  const specs = [
-    [2.49, 0.29, 0, clear],
-    [2.51, 0.076, 0.29, silver],
-    [2.51, 0.064, -0.3, etched],
-    [2.22, 0.046, 0, silver],
-    [2.81, 0.042, 0, etched],
-    [2.09, 0.026, -0.2, silver],
-    [2.97, 0.012, 0.09, silver],
-    [2.9, 0.009, 0.08, silver],
-    [1.98, 0.012, -0.14, silver],
-  ] as const;
-  for (const [radius, width, z, mat] of specs) {
-    const mesh = new T.Mesh(new T.TorusGeometry(radius, width, width > 0.1 ? 52 : 12, 240), mat);
-    mesh.position.z = z;
-    group.add(mesh);
+  for (const [radius, width, z, metal] of [
+    [2.49, 0.265, 0, 0.12],
+    [2.13, 0.045, -0.09, 0.9],
+    [2.84, 0.049, 0.06, 0.87],
+    [2.98, 0.032, -0.06, 0.62],
+  ]) {
+    const material = new T.ShaderMaterial({
+      uniforms: { ...u, metal: { value: metal } },
+      vertexShader: surfaceVertex,
+      fragmentShader: finish(haloGlass),
+    });
+    const ring = new T.Mesh(new T.TorusGeometry(radius, width, width > 0.1 ? 64 : 20, 240), material);
+    ring.position.z = z;
+    group.add(ring);
   }
-  const filigree: T.BufferGeometry[] = [];
-  for (let i = 0; i < 9; i++) {
-    filigree.push(
-      tube(
-        (s) => {
-          const a = s * tau,
-            f = a * 3 + i * 0.16;
-          const r = 2.47 + 0.49 * Math.cos(f);
-          return new T.Vector3(r * Math.cos(a), r * Math.sin(a), 0.48 * Math.sin(f));
-        },
-        i % 4 === 0 ? 0.035 : 0.009,
-        true,
-        240,
-      ),
-    );
-  }
-  group.add(new T.Mesh(mergeGeometries(filigree), silver));
-  const marks = new T.InstancedMesh(new T.BoxGeometry(0.015, 0.085, 0.017), silver, 240);
-  for (let i = 0; i < 240; i++) {
-    const a = (tau * i) / 240;
-    marks.setMatrixAt(
-      i,
-      new T.Matrix4()
-        .makeRotationZ(a)
-        .multiply(new T.Matrix4().makeTranslation(0, 2.894, 0))
-        .scale(new T.Vector3(1, i % 10 === 0 ? 2 : 0.68, 1)),
-    );
-  }
-  group.add(marks);
   return group;
 }
 

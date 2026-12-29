@@ -23,7 +23,7 @@ Host the contents of `dist/` on any static host (Netlify, Cloudflare Pages, GitH
 
 ## The 3D experience
 
-The Vite build type-checks the application and outputs a static site. React drives the navigation, dialogs and accessible controls. The WebGL module loads separately. Its single React Three Fiber canvas composites a particle field, glass surfaces, the gallery and bloom. The render loop reduces particle density and resolution and skips bloom on smaller devices or after sustained slow frames. Motion off and reduced motion use a lightweight view without WebGL.
+The Vite build type-checks the application and outputs a static site. React drives the navigation, dialogs and accessible controls. The WebGL module loads separately. Its single React Three Fiber canvas composites a particle field, glass surfaces, the gallery and bloom. Smaller devices start with lower resolution and particle density and skip bloom. On slower desktops, the particle count decreases gradually without resizing the canvas or removing bloom. Motion off and reduced motion use a lightweight view without WebGL.
 
 - Edit panel captions, descriptions, colors and chapter stops in `src/journey/story.ts`. The eight scenes correspond to the eight terrain presets in `src/journey/art.ts`.
 - `World.tsx` converts scroll position into the camera path and spiral transforms. `objects.ts` constructs the glass meshes. `shaders.ts` contains the material, atmosphere, and particle shaders.

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useFBO } from "@react-three/drei/core/Fbo.js";
 import { Bloom, EffectComposer } from "@react-three/postprocessing";
@@ -129,11 +129,11 @@ function build(texture: T.Texture, template: T.BufferGeometry) {
   return { u, scene, sky, stars, river, dust, gate, brain, spine, tunnel, seal, type, cards, dispose };
 }
 
-function Scene({ ready, low, downgrade }: { ready: () => void; low: boolean; downgrade: () => void }) {
+function Scene({ ready }: { ready: () => void }) {
   const { gl, size, camera, scene } = useThree();
   const target = useFBO(
-    Math.round(size.width * (low ? 0.86 : 1)),
-    Math.round(size.height * (low ? 0.86 : 1)),
+    Math.round(size.width * (small ? 0.86 : 1)),
+    Math.round(size.height * (small ? 0.86 : 1)),
     {
       type: T.UnsignedByteType,
       depthBuffer: false,
@@ -144,13 +144,37 @@ function Scene({ ready, low, downgrade }: { ready: () => void; low: boolean; dow
   const template = useHemispheres();
   const world = useMemo(() => build(target.texture, template), [target.texture, template]);
   const { u, sky, stars, river, dust, gate, brain, spine, tunnel, seal, type, cards } = world;
-  const stats = useRef({ frames: 0, time: 0, elapsed: 0, mouse: new T.Vector2() }).current;
+  const stats = useRef({
+    presented: false,
+    frames: 0,
+    time: 0,
+    elapsed: 0,
+    density: small ? 0.62 : 1,
+    targetDensity: small ? 0.62 : 1,
+    mouse: new T.Vector2(),
+  }).current;
 
   useLayoutEffect(() => {
     scene.background = target.texture;
-    // Stagger texture creation so the opening is composited before the gallery loads.
+    // R3F ticks while the composer is still mounting. Only a render of the
+    // main scene (not our offscreen sky) can release the loading screen.
+    const previous = scene.onAfterRender;
+    let reveal = 0;
+    scene.onAfterRender = (...args) => {
+      previous.apply(scene, args);
+      scene.onAfterRender = previous;
+      reveal = requestAnimationFrame(() => {
+        stats.presented = true;
+        ready();
+      });
+    };
+    // Keep procedural gallery artwork out of the opening camera move.
     let task = 0;
     function next() {
+      if (motion.position < 0.1 && stats.time < 1.85) {
+        task = requestAnimationFrame(next);
+        return;
+      }
       const card = cards
         .filter((m) => !m.material.uniforms.art.value)
         .sort(
@@ -164,11 +188,13 @@ function Scene({ ready, low, downgrade }: { ready: () => void; low: boolean; dow
     }
     task = requestAnimationFrame(next);
     return () => {
+      cancelAnimationFrame(reveal);
+      scene.onAfterRender = previous;
       cancelAnimationFrame(task);
       scene.background = null;
       world.dispose();
     };
-  }, [world, scene, target.texture, cards]);
+  }, [world, scene, target.texture, cards, ready, stats]);
 
   useEffect(() => {
     const canvas = gl.domElement;
@@ -209,15 +235,16 @@ function Scene({ ready, low, downgrade }: { ready: () => void; low: boolean; dow
     };
   }, [gl, camera, cards, size]);
 
-  useFrame(({ clock }, dt) => {
-    if (stats.frames++ === 1) ready();
-    if (!low && stats.frames > 20) {
-      stats.elapsed += dt;
-      if (stats.frames === 68 && stats.elapsed > 1.5) downgrade();
+  useFrame((_, dt) => {
+    // Keep the canvas, bloom and drawing buffer stable. Gradually reduce
+    // particle count on slow devices instead of swapping renderers mid-frame.
+    if (stats.presented && !small && stats.frames < 68) {
+      if (++stats.frames > 20) stats.elapsed += dt;
+      if (stats.frames === 68 && stats.elapsed > 1.5) stats.targetDensity = 0.62;
     }
-    // Keep idle animation continuous across long frames and background-tab resumes.
     dt = Math.min(dt, 1 / 30);
-    stats.time += dt;
+    if (stats.presented) stats.time += dt;
+    stats.density = T.MathUtils.damp(stats.density, stats.targetDensity, 1.5, dt);
     const t = stats.time,
       p = motion.position,
       aspect = size.width / size.height;
@@ -228,7 +255,7 @@ function Scene({ ready, low, downgrade }: { ready: () => void; low: boolean; dow
       gold = step(lab + 0.1, lab + 0.88, p),
       out = step(lab + 1, lab + 2, p);
     const fly = step(1.05, 1.97, p) * (1 - enterLab);
-    const opening = step(0, 1.85, clock.elapsedTime);
+    const opening = step(0, 1.85, t);
     const current = clamp(p - gallery, 0, care.length - 1);
     const selected = motion.selected;
     const zoom = motion.zoom;
@@ -258,9 +285,9 @@ function Scene({ ready, low, downgrade }: { ready: () => void; low: boolean; dow
     u.accent.value.lerp(purple, 1 - leave);
     for (const points of [stars, river, dust]) {
       const count = points.geometry.attributes.seed.count;
-      points.geometry.setDrawRange(0, Math.floor(count * (low ? 0.62 : 1)));
+      points.geometry.setDrawRange(0, Math.floor(count * stats.density));
       points.material.uniforms.opacity.value =
-        (points === stars ? 0.87 : points === dust ? 0.23 : 0.78) *
+        (points === stars ? 0.87 : points === dust ? 0.23 * leave : 0.78) *
         (1 - enterLab * 0.87 * (1 - gold)) *
         (1 - out * 0.75);
     }
@@ -283,9 +310,9 @@ function Scene({ ready, low, downgrade }: { ready: () => void; low: boolean; dow
     gate.visible = fade > 0.001;
     gate.position.set((x - 0.5) * 7.68 * aspect * halo, (y - 0.5) * 7.68 * halo, 10 * (1 - halo));
     gate.rotation.set(
-      0.23 + 0.09 * Math.cos(0.37 * t),
-      -0.36 - 0.12 * Math.sin(t * 0.28) - intro * 1.63 - leave * 1.02,
-      -0.53 + t * 0.084 + intro * 1.53,
+      0.23 + 0.055 * Math.cos(0.23 * t),
+      -0.36 - 0.085 * Math.sin(t * 0.2) - intro * 1.63 - leave * 1.02,
+      -0.53 + t * 0.046 + intro * 1.53,
       "ZXY",
     );
     gate.scale.setScalar(halo * scale * (0.45 + 0.55 * opening) * fade * (1 - 0.41 * intro));
@@ -294,7 +321,7 @@ function Scene({ ready, low, downgrade }: { ready: () => void; low: boolean; dow
     type.visible = p < 1.55;
     type.scale.set(tw, (tw * 2) / 3, 1);
     type.position.set(mobile ? 0 : -w * 0.421 + tw / 2, mobile ? -1.09 : 0.18, 0);
-    type.material.opacity = step(0.6, 1.65, clock.elapsedTime) * (1 - step(1.04, 1.49, p));
+    type.material.opacity = step(0.6, 1.65, t) * (1 - step(1.04, 1.49, p));
     const brainScale = mobile ? Math.min(0.75, aspect * 1.44) : Math.min(1.42, aspect * 0.83);
     const sizeFactor = brainScale * fade * (0.56 + 0.44 * opening) * (1 - 0.39 * intro);
     brain.visible = fade > 0.001;
@@ -302,7 +329,7 @@ function Scene({ ready, low, downgrade }: { ready: () => void; low: boolean; dow
     brain.scale.setScalar(sizeFactor);
     brain.rotation.set(
       0.18 + 0.04 * Math.cos(t * 0.32),
-      -1.22 + 0.22 * Math.sin(t * 0.24) + 0.22 * mx + 1.5 * intro,
+      -1.22 + 0.18 * Math.sin(t * 0.18) + 0.22 * mx + 1.5 * intro,
       -0.025,
       "YXZ",
     );
@@ -370,22 +397,21 @@ function Scene({ ready, low, downgrade }: { ready: () => void; low: boolean; dow
   return <primitive object={world.scene} />;
 }
 
-export default function World({ ready, fail }: { ready: () => void; fail: () => void }) {
-  const [low, setLow] = useState(small);
+export default memo(function World({ ready, fail }: { ready: () => void; fail: () => void }) {
   return (
     <Canvas
       flat
-      dpr={low ? Math.min(1.3, devicePixelRatio) : Math.min(1.6, devicePixelRatio)}
+      dpr={Math.min(small ? 1.3 : 1.5, devicePixelRatio)}
       camera={{ position: [0, 0, 10], fov: 42, near: 0.1, far: 90 }}
       gl={{ alpha: false, antialias: true, powerPreference: "high-performance" }}
       onCreated={({ gl }) => gl.domElement.addEventListener("webglcontextlost", fail, { once: true })}
     >
-      <Scene ready={ready} low={low} downgrade={() => setLow(true)} />
-      {!low && (
+      <Scene ready={ready} />
+      {!small && (
         <EffectComposer multisampling={2}>
           <Bloom mipmapBlur intensity={0.49} luminanceThreshold={0.83} radius={0.65} />
         </EffectComposer>
       )}
     </Canvas>
   );
-}
+});
