@@ -1,4 +1,5 @@
 import "@fontsource/orbitron/latin-700.css";
+import "@fontsource/lora/latin-400-italic.css";
 import "@fontsource/space-mono/latin-400.css";
 import "@fontsource/space-grotesk/latin-400.css";
 import "@fontsource/space-grotesk/latin-600.css";
@@ -18,6 +19,8 @@ const World = lazy(async () => {
   const [module] = await Promise.all([
     import("./journey/World"),
     document.fonts.load("700 52px Orbitron"),
+    document.fonts.load("italic 400 52px Lora"),
+    document.fonts.load('400 52px "Space Grotesk"'),
     document.fonts.load('400 16px "Space Mono"'),
   ]);
   return module;
@@ -343,7 +346,7 @@ function App() {
               <br />
               to feel
               <br />
-              human.
+              <em>human.</em>
             </h1>
             {stop === 0 && (
               <button className="btn explore" onClick={() => go(gallery)}>

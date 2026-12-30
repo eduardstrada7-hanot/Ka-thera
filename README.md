@@ -135,6 +135,6 @@ Confirm the time yourself, then write to the person. The static site cannot send
 
 ## Privacy
 
-The booking form asks for name, email, phone, and optional scheduling notes. It does not ask about symptoms, diagnoses, or history. There is no analytics script. Fonts are self-hosted (Orbitron, Space Grotesk and Space Mono via `@fontsource`) so the page does not call Google Fonts.
+The booking form asks for name, email, phone, and optional scheduling notes. It does not ask about symptoms, diagnoses, or history. There is no analytics script. Fonts are self-hosted (Lora, Orbitron, Space Grotesk and Space Mono via `@fontsource`) so the page does not call Google Fonts.
 
 The FAQ and scheduling dialogs tell people in crisis to call or text **988** in the United States, or **911**. This practice is not an emergency service.

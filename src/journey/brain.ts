@@ -91,18 +91,23 @@ const fragmentShader = /* glsl */ `
     vec2 uv=gl_FragCoord.xy/resolution;
     vec2 ref=refract(-V,N,.72).xy*.12;
     vec3 glass=vec3(textureLod(env,uv+ref*1.08,2.5).r,textureLod(env,uv+ref,2.5).g,textureLod(env,uv+ref*.91,2.5).b);
-    vec3 hue=mix(mix(vec3(.46,.30,1.),accent,.48),mix(vec3(.19,.82,1.),tint,.55),smoothstep(-1.,1.,N.x));
-    vec3 pearl=mix(vec3(.69,.77,1.),hue,.42);
-    vec3 c=pearl*(.27+.65*key+.31*fill)+.3*sqrt(glass);
-    c+=hue*rim*.86;
-    float soft=pow(max(0.,dot(R,normalize(vec3(-.3,.88,.34)))),12.);
+    // Translucent jade with a warm edge on the side facing the key light.
+    vec3 jade=vec3(.29,.64,.57);
+    vec3 milk=vec3(.83,.90,.78);
+    vec3 amber=vec3(1.,.71,.5);
+    float sunrise=smoothstep(.18,.95,dot(N,normalize(vec3(-.9,.5,-.18))));
+    vec3 pearl=mix(jade,milk,.18+.62*key);
+    vec3 c=pearl*(.24+.54*key+.28*fill)+.26*sqrt(glass);
+    c=mix(c,amber*(.48+.52*key),sunrise*.76);
+    c+=mix(tint,accent,sunrise)*rim*.60;
+    float soft=pow(max(0.,dot(R,normalize(vec3(-.3,.88,.34)))),9.);
     float d=R.y+.23*R.x-.68;
-    float width=.052+.38*fwidth(d);
-    float strip=.052/width*exp(-abs(d)/width);
-    c+=vec3(.82,.96,1.)*(.55*soft+.44*strip);
-    c+=hue*exp(-abs(R.x-.72)*12.)*.37;
-    c*=.06+.94*exposure;
-    c+=vec3(.023,.026,.085);
+    float width=.07+.42*fwidth(d);
+    float strip=.07/width*exp(-abs(d)/width);
+    c+=vec3(1.,.98,.88)*(.32*soft+.28*strip);
+    c+=tint*exp(-abs(R.x-.72)*10.)*.29;
+    c*=.085+.915*exposure;
+    c+=vec3(.017,.072,.078);
     gl_FragColor=vec4(pow(c,vec3(2.2)),1.);
     #include <colorspace_fragment>
   }

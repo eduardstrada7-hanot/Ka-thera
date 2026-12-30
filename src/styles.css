@@ -215,31 +215,44 @@ nav button:hover,
   gap: clamp(15px, 3.6svh, 44px);
   justify-items: start;
   padding: 0 8vw;
-  color: #e5efff;
+  color: #fff8e9;
 }
 /* Keep the heading and its controls on one layout layer. The two secondary
    rows never change the baseline, including when the button disappears. */
 .hero h1 {
   grid-row: 2;
   grid-column: 1;
-  font: var(--display);
-  font-size: min(7.55vw, 13.2svh);
-  line-height: 1.12;
-  letter-spacing: -.035em;
-  text-transform: uppercase;
+  font: 400 min(10.45vw, 15svh)/.96 "Space Grotesk", sans-serif;
+  letter-spacing: -.058em;
   white-space: nowrap;
-  text-shadow: 0 0 24px #91bfff40;
+}
+.hero h1 em {
+  font: italic 400 1.08em/1 "Lora", Georgia, serif;
+  letter-spacing: -.035em;
+  color: #ffce9d;
 }
 .kicker {
   grid-row: 1;
   grid-column: 1;
   align-self: end;
   letter-spacing: .21em;
-  color: #cbdafa;
+  color: #daefde;
   gap: 7px;
 }
 .kicker:before {
   margin-bottom: 0;
+  background: #ffce9d;
+  box-shadow: 0 0 10px #fac38bb5;
+}
+.btn.explore {
+  background: #f4e8cd;
+  color: #123a36;
+  border-color: #fff3d8;
+  box-shadow: 0 6px 28px #061d1a30;
+}
+.btn.explore:hover {
+  background: #ffcf9e;
+  border-color: #ffcf9e;
 }
 .explore {
   grid-row: 3;
@@ -510,7 +523,8 @@ summary {
   cursor: pointer;
 }
 .loader {
-  background: radial-gradient(ellipse at center, #131944, #030514 55%);
+  background: radial-gradient(ellipse at center, #21534d, #081f22 62%);
+  color: #fff4db;
   display: grid;
   place-items: center;
   align-content: center;
@@ -520,12 +534,12 @@ summary {
 .loader svg {
   width: 85px;
   animation: turn 3s linear infinite;
-  filter: drop-shadow(0 0 14px #85eaff);
+  filter: drop-shadow(0 0 14px #8be3c2);
 }
 .loader i {
   height: 1px;
   width: 120px;
-  background: linear-gradient(90deg, transparent, #79dfff, transparent);
+  background: linear-gradient(90deg, transparent, #ffcf9c, transparent);
   animation: pulse 1s ease-in-out alternate infinite;
 }
 .cursor {
@@ -636,8 +650,8 @@ summary {
     padding: 0 10vw;
   }
   .hero h1 {
-    font-size: min(14.2vw, 7.35svh);
-    line-height: 1.06;
+    font-size: min(19vw, 8.3svh);
+    line-height: .96;
   }
   .introText {
     position: static;
@@ -770,7 +784,7 @@ summary {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(#03051580, transparent 16%, transparent 80%, #030515bd);
+  background: linear-gradient(#020f1580, transparent 16%, transparent 80%, #020f15bd);
   z-index: 1;
 }
 .galleryBar .read {
@@ -803,7 +817,7 @@ summary {
 }
 @media (max-height: 630px) and (min-aspect-ratio: 91/100) {
   .hero h1 {
-    font-size: min(7.55vw, 11.5svh);
+    font-size: min(10.45vw, 12.8svh);
   }
   .contact {
     max-height: 52svh;
@@ -857,7 +871,7 @@ summary {
 
 @media (max-height: 480px) and (min-aspect-ratio: 91/100) {
   .hero h1 {
-    font-size: min(7.55vw, 9.8svh);
+    font-size: min(10.45vw, 10.7svh);
   }
   .introText {
     width: 34vw;
@@ -866,9 +880,44 @@ summary {
 }
 @media (max-aspect-ratio: 91/100) and (max-height: 640px) {
   .hero h1 {
-    font-size: min(14vw, 6.1svh);
+    font-size: min(19vw, 6.7svh);
   }
   .hero {
     gap: 8px;
   }
+}
+
+/* Soft gold and sea glass stay local to the two opening stops. */
+.viewport:has(.hero) {
+  color: #f7f4e7;
+}
+.viewport:has(.hero) .brand svg {
+  color: #ffcf9f;
+  filter: drop-shadow(0 0 8px #ffcf9f55);
+}
+.viewport:has(.hero) nav {
+  background: #0e312fe0;
+  border-color: #dfefda63;
+}
+.viewport:has(.hero) nav button[aria-current] {
+  background: #d8f0d91f;
+  text-shadow: none;
+}
+.viewport:has(.hero) nav button[aria-current]:before,
+.viewport:has(.hero) .rail button[aria-current]:before {
+  background: #ffcf9f;
+  box-shadow: 0 0 9px #ecbb8f99;
+}
+.viewport:has(.hero) .chapters i {
+  color: #b0d2c7;
+}
+.viewport:has(.hero) .introText {
+  text-shadow: 0 1px 8px #092321;
+}
+.viewport:has(.hero) .still {
+  background: radial-gradient(ellipse at 68% 40%, #517964, #184842 35%, #092324 77%);
+}
+.viewport:has(.hero) .still svg {
+  color: #ffe2b8;
+  filter: none;
 }

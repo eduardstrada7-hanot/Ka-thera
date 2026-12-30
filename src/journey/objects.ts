@@ -30,16 +30,15 @@ const haloGlass = /* glsl */ `
     vec2 uv=gl_FragCoord.xy/resolution;
     vec2 bend=refract(-eye,n,.7).xy * vec2(.14/aspect,.14);
     vec3 through=sqrt(textureLod(env,uv+bend,3.).rgb);
-    vec3 ice=vec3(.38,.81,1.);
-    vec3 iris=vec3(.65,.34,1.);
-    vec3 hue=mix(iris,ice,.5+.5*r.x);
+    vec3 brass=mix(vec3(.66,.36,.18),vec3(1.,.86,.62),.5+.5*r.y);
+    vec3 hue=mix(vec3(.28,.66,.6),brass,metal);
     float key=dot(r,normalize(vec3(-.54,.8,.37)));
     float shoulder=dot(r,normalize(vec3(.66,-.45,.6)));
     float light=pow(max(0.,key),5.)+.78*pow(max(0.,shoulder),7.);
     float groove=cos(31.416*vUv.y);
     float inlay=smoothstep(.48,1.,groove)*(1.-smoothstep(.025,.095,fwidth(vUv.y)));
-    vec3 c=mix(.67*through,.36*hue,metal)+hue*(.25+.34*rim);
-    c+=vec3(.79,.91,1.)*(.5*rim+.22*inlay+.66*light);
+    vec3 c=mix(.74*through,.52*hue,metal)+hue*(.18+.38*rim);
+    c+=vec3(1.,.92,.77)*(.4*rim+.14*inlay+.74*light);
     gl_FragColor=vec4(pow(c,vec3(2.2)),1.);
   }
 `;
@@ -47,10 +46,10 @@ const haloGlass = /* glsl */ `
 export function portal(u: Uniforms) {
   const group = new T.Group();
   for (const [radius, width, z, metal] of [
-    [2.49, 0.265, 0, 0.12],
-    [2.13, 0.045, -0.09, 0.9],
-    [2.84, 0.049, 0.06, 0.87],
-    [2.98, 0.032, -0.06, 0.62],
+    [2.51, 0.16, 0, 0.14],
+    [2.24, 0.031, -0.09, 0.94],
+    [2.76, 0.042, 0.06, 0.96],
+    [2.99, 0.023, -0.06, 0.73],
   ]) {
     const material = new T.ShaderMaterial({
       uniforms: { ...u, metal: { value: metal } },

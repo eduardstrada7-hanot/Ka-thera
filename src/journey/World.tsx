@@ -15,7 +15,10 @@ const small = matchMedia("(max-width: 720px)").matches || navigator.hardwareConc
 const colors = care.map(({ color, second }) =>
   [color, second].map((c) => new T.Color(c).convertLinearToSRGB()),
 );
-const purple = new T.Color(0.84, 0.09, 1);
+// The opening uses sea glass and apricot, fading into the first panel's
+// palette as the spine appears. These values are in display space.
+const seaGlass = new T.Color(0.45, 0.84, 0.76);
+const apricot = new T.Color(1, 0.77, 0.54);
 const warm = [new T.Color(1, 0.89, 0.38), new T.Color(1, 0.44, 0.06)];
 const mix = T.MathUtils.lerp;
 
@@ -245,9 +248,9 @@ function Scene({ ready }: { ready: () => void }) {
     // Wrap the winding seam behind the sculpture, never across the visible panels.
     const wrap = (d: number) => d - Math.round(d / care.length) * care.length;
     const slot = p - gallery + (selected < 0 ? 0 : wrap(selected - p + gallery) * zoom);
-    const x = mix(mobile ? 0.5 : 0.704, mobile ? 0.5 : 0.746, intro);
+    const x = mix(mobile ? 0.5 : 0.683, mobile ? 0.5 : 0.746, intro);
     const y = mobile ? 0.726 : 0.5 + 0.13 * intro;
-    const scale = mobile ? Math.min(0.366, aspect * 0.84) : Math.min(0.91, aspect * 0.59);
+    const scale = mobile ? Math.min(0.366, aspect * 0.84) : Math.min(0.88, aspect * 0.55);
     u.center.value.set(mix(x, 0.5, leave), mix(y, 0.5, leave) + 0.282 * out);
     u.time.value = t;
     u.aspect.value = aspect;
@@ -265,12 +268,17 @@ function Scene({ ready }: { ready: () => void }) {
         .lerp(colors[next][i], step(0, 1, current - idx))
         .lerp(warm[i], gold);
     }
-    u.accent.value.lerp(purple, 1 - leave);
+    u.tint.value.lerp(seaGlass, 1 - leave);
+    u.accent.value.lerp(apricot, 1 - leave);
     for (const points of [stars, river, dust]) {
       const count = points.geometry.attributes.seed.count;
       points.geometry.setDrawRange(0, Math.floor(count * stats.density));
       points.material.uniforms.opacity.value =
-        (points === stars ? 0.87 : points === dust ? 0.23 * leave : 0.78) *
+        (points === stars
+          ? mix(0.31, 0.87, leave)
+          : points === dust
+            ? 0.23 * leave
+            : mix(0.39, 0.78, leave)) *
         (1 - enterLab * 0.87 * (1 - gold)) *
         (1 - out * 0.75);
     }
@@ -297,7 +305,7 @@ function Scene({ ready }: { ready: () => void }) {
     );
     gate.scale.setScalar(halo * scale * fade * (1 - 0.41 * intro));
     const w = (7.68 * aspect * z) / 10;
-    const brainScale = mobile ? Math.min(0.69, aspect * 1.38) : Math.min(1.32, aspect * 0.78);
+    const brainScale = mobile ? Math.min(0.69, aspect * 1.38) : Math.min(1.26, aspect * 0.745);
     const sizeFactor = brainScale * fade * (1 - 0.39 * intro);
     brain.visible = fade > 0.001;
     brain.position.set((x - 0.5) * w, (y - 0.5) * 0.768 * z + 0.2 * sizeFactor, 0);

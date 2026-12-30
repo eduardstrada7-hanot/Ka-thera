@@ -37,6 +37,7 @@ export const common = /* glsl */ `
 export const atmosphere =
   common +
   /* glsl */ `
+  uniform float travel;
   void main(){
     vec2 p=(vUv-center)*vec2(aspect,1.);
     float t=time*.035, r=length(p);
@@ -51,6 +52,30 @@ export const atmosphere =
     color+=hue*.18*exp(-abs(r-.31)*13.);
     color+=vec3(.32,.41,.6)*exp(-r*12.);
     color*=1.-.6*smoothstep(.35,1.05,r);
+    // Soft, drifting veils pass behind the sculpture. Preserve a quiet field
+    // on the reading side and dissolve the entire look before the gallery.
+    if(travel<1.97){
+      vec3 pine=vec3(.028,.126,.136);
+      vec3 sea=vec3(.12,.42,.395);
+      vec3 mist=mix(pine,sea,exp(-r*1.62)*(.78+.5*layer));
+      mist+=vec3(.08,.16,.14)*cloud*exp(-r*.85);
+      mist+=vec3(.33,.25,.14)*exp(-length(p-vec2(-.19,.15))*4.3);
+      float veil=p.y+.16-.28*p.x-.10*sin(3.7*p.x-.55+t*1.2)-.08*(layer-.5);
+      float feather=exp(-abs(veil)*9.);
+      float glow=exp(-abs(veil+.055*cos(p.x*4.6+t)-.04)*26.);
+      float edge=exp(-abs(veil-.032*sin(p.x*6.-t))*88.);
+      vec3 silk=mix(vec3(.42,.80,.69),vec3(.98,.71,.47),smoothstep(-.74,.08,p.x));
+      mist+=silk*(.23*feather+.085*glow+.075*edge)*(.36+.64*cloud);
+      mist+=vec3(.2,.38,.32)*exp(-abs(p.y+.29+.1*sin(p.x*3.6+t))*11.)*.29;
+      mist+=vec3(.095,.14,.105)*exp(-abs(r-.32)*13.);
+      // Keep the luminous cloud clear of the heading and practice description.
+      float reading=aspect<=.91 ? smoothstep(.53,.72,vUv.y) : smoothstep(.18,.59,vUv.x);
+      float copy=smoothstep(.36,.56,vUv.y);
+      reading*=mix(1.,copy,smoothstep(.3,.76,travel));
+      mist=mix(pine,mist,.29+.71*reading);
+      mist=mix(pine,mist,1.-.51*smoothstep(.85,1.,vUv.y));
+      color=mix(mist,color,transition);
+    }
     color+=.026*(hash(gl_FragCoord.xy)-.5);
     gl_FragColor=vec4(linearize(color),1.);
   }
@@ -72,7 +97,7 @@ export const particleVertex = /* glsl */ `
     if(layer<.5){
       // A stratified star volume, advancing as the camera crosses each chapter.
       p=vec3((x-.5)*32.,(y-.5)*20., mod(z*24.+travel*1.3,24.)-17.);
-      hue=mix(vec3(.6,.75,1.),tint, .35);
+      hue=mix(vec3(.99,.86,.64),mix(vec3(.6,.75,1.),tint,.35),smoothstep(1.,1.88,travel));
       lum=(.18+.8*pow(w,5.))*(.8+.2*sin(t*6.+phase*12.));
     }else{
       // A sheared toroidal flow contracts into an ascending double helix.
@@ -87,6 +112,8 @@ export const particleVertex = /* glsl */ `
       float path=f*.33+.32*sin(f*1.21-t);
       p=vec3(f, path+width*sin(spiral)+s*cos(k*4.+b),
              width*1.85*cos(spiral)+s*sin(k*3.)+.35*field);
+      float drift=.28*f-1.23+.77*sin(.48*f-.55+.31*t);
+      p.y=mix(drift+(.22+1.3*z*z)*sin(spiral+k),p.y,transition);
       p.xy+=(center-.5)*vec2(aspect,1.)*7.68;
       float spin=f*1.65+t+2.5*y+.58*field;
       float radius=2.03+.68*sin(f*2.+t)+.6*s;
