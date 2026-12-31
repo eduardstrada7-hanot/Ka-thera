@@ -323,6 +323,7 @@ function deliveryHint() {
   if (site.booking?.delivery === "endpoint" && site.booking.endpoint) {
     return "Submitting sends a scheduling request. It is not a confirmed appointment until the practice replies.";
   }
+  if (isPlaceholder(site.email) || isPlaceholder(site.phoneDisplay)) return "Preview only. This browser saves the request locally. Nothing is sent to the practice. Please use sample details.";
   const email = escapeHtml(site.email);
   const phone = escapeHtml(site.phoneDisplay);
   return `Until the practice connects its scheduler, a request stays on this device and is not delivered. To reach a person, email ${email} or call ${phone}.`;
@@ -333,10 +334,10 @@ function confirmationHtml(outcome) {
   const when = `${formatLongDate(request.date, request.timezone)} · ${formatTimeLabel(request.time)}`;
   const follow = delivered
     ? "Your request has been sent. It is not a confirmed appointment until the practice replies, using the contact details you provided."
-    : `This request is saved in this browser only. It has not been sent, because delivery is not connected yet. Email ${escapeHtml(site.email)} or call ${escapeHtml(site.phoneDisplay)} and mention ${escapeHtml(request.id)}, the time, and the session type. Please still leave health details out of that message.`;
+    : isPlaceholder(site.email) || isPlaceholder(site.phoneDisplay) ? "This preview stays on this device. No request was sent or appointment reserved." : `This request is saved in this browser only. It has not been sent, because delivery is not connected yet. Email ${escapeHtml(site.email)} or call ${escapeHtml(site.phoneDisplay)} and mention ${escapeHtml(request.id)}, the time, and the session type. Please still leave health details out of that message.`;
 
   return `<div class="confirm" role="status">
-    <p class="eyebrow">Request received</p>
+    <p class="eyebrow">${delivered ? "Request received" : "Local preview"}</p>
     <h3 id="confirm-title" tabindex="-1">${escapeHtml(request.id)}</h3>
     <dl class="confirm-list">
       <div><dt>When</dt><dd>${escapeHtml(when)}</dd></div>

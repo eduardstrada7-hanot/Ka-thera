@@ -2,7 +2,7 @@
 
 A static site for Kamela’s independent private practice in Philadelphia. It offers outpatient behavioral therapy — mental health, substance use counseling, family support for adults, trauma-informed care, and coordination with other providers — as a private practice with one dedicated therapist. It is not part of the City of Philadelphia, DBHIDS, or Community Behavioral Health, and it does not claim inpatient, residential, medication, or 24-hour crisis services.
 
-Nothing here is a real biography, license, fee, address, or client review. Bracketed text and the sample testimonials are placeholders.
+The calendar defaults to a local preview. Use sample data. No scheduling request reaches the practice until a delivery endpoint or external scheduler is connected.
 
 ## Run it locally
 
@@ -21,28 +21,30 @@ npm run preview   # serves dist/ at http://localhost:4173
 
 Host the contents of `dist/` on any static host (Netlify, Cloudflare Pages, GitHub Pages, S3). The default Vite `base` is `/`, which is right for a custom domain or a host that serves the site at the domain root. For a GitHub project site at `/Ka-thera/`, set `base: "/Ka-thera/"` in `vite.config.js` before building.
 
-## Photographs
+## The 3D experience
 
-All images live in `assets/images/`. Replace a file by saving over it with the **same filename**, including the extension. Then update the `alt` text in `index.html` (search for the filename). Remove the “photograph to be added” captions once a real photo is in place.
+The Vite build type-checks the application and outputs a static site. React drives the navigation, dialogs and accessible controls. The WebGL module loads separately. Its single React Three Fiber canvas composites a particle field, glass surfaces, the gallery and bloom. Smaller devices start with lower resolution and particle density and skip bloom. On slower desktops, the particle count decreases gradually without resizing the canvas or removing bloom. Motion off and reduced motion use a lightweight view without WebGL.
 
-| File | Used for |
-| --- | --- |
-| `assets/images/kamela-portrait.jpg` | Hero portrait. A vertical photo, about 4:5, works best. |
-| `assets/images/studio-interior.jpg` | About section. The office, or another still photograph. |
-| `assets/images/olive-branch.jpg` | Small decorative image in the approach section. Replace or leave it. |
-| `assets/images/og-card.jpg` | Social sharing image, 1200×630. |
-| `assets/images/apple-touch.jpg` | Home-screen icon. |
-| `assets/images/favicon.svg` | Browser tab icon. |
+- Edit panel captions, descriptions, colors and chapter stops in `src/journey/story.ts`. The eight scenes correspond to the eight terrain presets in `src/journey/art.ts`.
+- `World.tsx` converts scroll position into the camera path and spiral transforms. `objects.ts` constructs the glass meshes. `shaders.ts` contains the material, atmosphere, and particle shaders.
+- `useJourney.ts` links Lenis to ScrollTrigger. Move with the wheel, touch, page or arrow keys. Use Home and End for the endpoints. In the gallery, select a panel or use View details. Escape returns to the same scroll position.
+- Practice questions and contact controls are in `src/main.tsx`. The calendar uses the existing availability and submission modules. The default sharing image lives at `assets/images/og-card.jpg`.
 
-`og:image` stays a root-relative path until you set `url` in `src/config/site.js`. After that, the page points social tags at the absolute image URL.
+## Brain and spine sculptures
 
-## Placeholder fields to fill in
+The opening isolates the brain. Drag or swipe horizontally to rotate it, drag vertically with a mouse to tilt it, or hover over a marker to read its care guide. The opening draws the matte brain and its background directly in one WebGL pass, on demand. Its tissue color is anchored to the mesh. The markers fade while dragging and the gallery bloom starts only after the brain has left the scene. With the brain focused, use the arrow keys to turn and Home to reset. Each numbered marker opens a care area. The markers are navigation links with matching positions on both hemispheres, without clinical significance. Reduced motion mode presents the same options as a list.
 
-Edit `src/config/site.js`. The page copies these into the about facts, FAQ, contact block, and footer. The same words are also written in `index.html` as a fallback if JavaScript does not run — update both if you change a phrase, or at least `site.js` for the normal site.
+As the panels pass each other, the gallery reveals the articulated column in `src/journey/spine.ts`. It uses four instanced meshes for the cervical, thoracic and lumbar vertebrae and the tapered base. Each joint follows the tangent of a moving curve. The scroll distance in `World.tsx` turns the column by a quarter turn per panel.
+
+The paired hemispheres in `src/journey/cortex.ply` adapt the [FreeSurfer fsaverage5 template](https://nilearn.github.io/stable/modules/description/fsaverage5.html) distributed with Nilearn 0.14.1. The mesh uses smoothed and quantized coordinates, with shading weights derived from the original sulcal depth and local surface curvature. `brain.ts` adds a stylized cerebellum and brainstem. This is an artistic illustration. The [FreeSurfer license and attribution](public/brain-license.txt) travel with the PLY header and the static build.
+
+## Before publishing
+
+Confirm the services, contact details, license, fees and practice policies in `src/config/site.js` and the public wording in `src/main.tsx`, `src/journey/story.ts` and `index.html`. The interface hides incomplete contact and license fields. The delivery options are described below.
 
 | Field | Current placeholder |
 | --- | --- |
-| `name` | Kamela (add a surname here if you want it in the header, title, and footer) |
+| `name` | Kamela (add a surname here if you want it in the header and title) |
 | `license` | `[Pennsylvania license type and number]` |
 | `cityLine` | `Philadelphia, PA` |
 | `regionServed` | In person in Philadelphia and virtual — confirm the Pennsylvania license covers this |
@@ -57,16 +59,6 @@ Edit `src/config/site.js`. The page copies these into the about facts, FAQ, cont
 | `sessionLength` | `50 minutes` (keep this aligned with the session types below) |
 | `virtualPlatform` | `[HIPAA-ready video platform]` |
 | `url` | empty. Set the full origin, such as `https://example.com`, when the domain exists. Canonical, Open Graph, and structured data are added only after this is set and the email and phone are no longer placeholders. |
-
-Also in `index.html`, before publishing:
-
-- Replace the **placeholder biography** (the note and the stand-in paragraph in About).
-- Delete the “Photograph to be added” and “Office photograph to be added” captions, and write real `alt` text.
-- Remove any **service** you do not actually offer. There is an HTML comment above the methods list.
-- Replace or delete **Sample testimonials**. They are marked on the page and wrapped in `data-nosnippet`. Do not publish invented reviews.
-- Sentences that say “Kamela” by first name are in `index.html` if the public name should read differently.
-
-Do not invent degrees, license numbers, or reviews. The site does not claim a specific license type.
 
 ## Availability
 
@@ -145,6 +137,6 @@ Confirm the time yourself, then write to the person. The static site cannot send
 
 ## Privacy
 
-The booking form asks for name, email, phone, and optional scheduling notes. It does not ask about symptoms, diagnoses, or history. There is no analytics script. Fonts are self-hosted (Cormorant Garamond and Outfit via `@fontsource`) so the page does not call Google Fonts.
+The booking form asks for name, email, phone, and optional scheduling notes. It does not ask about symptoms, diagnoses, or history. There is no analytics script. Fonts are self-hosted (Lora, Orbitron, Space Grotesk and Space Mono via `@fontsource`) so the page does not call Google Fonts.
 
-The footer tells people in crisis to call or text **988** in the United States, or **911**. This practice is not an emergency service.
+The FAQ and scheduling dialogs tell people in crisis to call or text **988** in the United States, or **911**. This practice is not an emergency service.
