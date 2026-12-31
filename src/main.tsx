@@ -387,8 +387,7 @@ function App() {
               </button>
             )}
             <p className="introText">
-              Private therapy for adults with {site.name}. Meet in Philadelphia or online, with the same
-              therapist each time.
+              Private therapy for adults with {site.name}. Meet in Philadelphia or online.
             </p>
           </section>
         )}
