@@ -32,7 +32,7 @@ The Vite build type-checks the application and outputs a static site. React driv
 
 ## Brain and spine sculptures
 
-The opening isolates the brain. Drag or swipe horizontally to rotate it, drag vertically with a mouse to tilt it, or hover near either side to keep turning. With the brain focused, use the arrow keys to turn and Home to reset. Each numbered marker opens a care area. The markers are navigation links with matching positions on both hemispheres, without clinical significance. Reduced motion mode presents the same options as a list.
+The opening isolates the brain. Drag or swipe horizontally to rotate it, drag vertically with a mouse to tilt it, or hover over a marker to read its care guide. The opening renders on demand and stays still between interactions. With the brain focused, use the arrow keys to turn and Home to reset. Each numbered marker opens a care area. The markers are navigation links with matching positions on both hemispheres, without clinical significance. Reduced motion mode presents the same options as a list.
 
 As the panels pass each other, the gallery reveals the articulated column in `src/journey/spine.ts`. It uses four instanced meshes for the cervical, thoracic and lumbar vertebrae and the tapered base. Each joint follows the tangent of a moving curve. The scroll distance in `World.tsx` turns the column by a quarter turn per panel.
 

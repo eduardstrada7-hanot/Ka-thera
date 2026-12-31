@@ -1003,38 +1003,13 @@ summary {
     color 0.2s,
     background-color 0.2s;
 }
-.brain-pin strong {
-  position: absolute;
-  bottom: 99%;
-  left: 50%;
-  translate: calc(-50% + var(--label-offset, 0px)) 4px;
-  padding: 0.58em 0.94em;
-  border: 1px solid #fff6df61;
-  background: #082828f7;
-  border-radius: 1.4em;
-  color: #fff6df;
-  box-shadow: 0 4px 14px #06232652;
-  font:
-    600 13px/1.25 "Space Grotesk",
-    sans-serif;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transition:
-    opacity 0.16s,
-    translate 0.16s;
-}
-.brain-pin:is(:focus-visible, :hover) {
+.brain-pin[data-active="true"] {
   z-index: 1;
 }
-.brain-pin:is(:focus-visible, :hover) span {
+.brain-pin[data-active="true"] span {
   scale: 1.18;
   color: #092d2b;
   background: #ffcf9e;
-}
-.brain-pin:is(:focus-visible, :hover) strong {
-  opacity: 1;
-  translate: calc(-50% + var(--label-offset, 0px)) 0;
 }
 .turn-hint {
   position: absolute;
@@ -1119,5 +1094,167 @@ summary {
 @media (max-height: 560px) and (max-aspect-ratio: 91/100) {
   .turn-hint:has(button) {
     top: 45%;
+  }
+}
+/* Keep the guide out of the model's hit area. The heading retains its
+   layout box while reading, so nothing can displace the canvas or pins. */
+.viewport:has(.care-preview) .hero {
+  visibility: hidden;
+}
+.care-preview {
+  position: absolute;
+  top: 50%;
+  left: 7.8vw;
+  translate: 0 -50%;
+  width: min(33vw, 530px);
+  max-height: 71svh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  user-select: text;
+  color: #fff7e8;
+  font-size: clamp(14px, min(1.3vw, 2.35svh), 21px);
+  line-height: 1.48;
+  text-wrap: pretty;
+}
+.care-index {
+  display: flex;
+  gap: 1.3em;
+  letter-spacing: 0.18em;
+  align-items: center;
+  color: #d0eae2;
+}
+.care-index button {
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  flex-shrink: 0;
+  border: 1px solid #c5e7df66;
+  border-radius: 50%;
+  font: 400 21px/1 "Space Grotesk", sans-serif;
+}
+.care-index button:hover {
+  color: #ffcf9f;
+  border-color: currentColor;
+}
+.care-index span {
+  color: #ffcf9f;
+  display: flex;
+  align-items: center;
+  gap: 1.3em;
+}
+.care-index span::before {
+  content: "";
+  width: 2.8em;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+}
+.care-preview h2,
+.care-dialog h2 {
+  font:
+    italic 400 clamp(32px, min(5.1vw, 8.8svh), 84px)/1.14 "Lora",
+    Georgia,
+    serif;
+  color: #ffcf9f;
+  letter-spacing: -0.044em;
+  margin: 0.24em 0 0.28em;
+}
+.care-guide h3,
+.care-dialog h3 {
+  font-size: clamp(10px, 0.8vw, 13px);
+  color: #aee3d6;
+  letter-spacing: 0.16em;
+  margin: 0 0 0.65em;
+}
+.care-now {
+  margin: 1.25em 0;
+  padding: 1em 1.2em;
+  background: linear-gradient(110deg, #9aeac220, #94d4ce0b);
+  border-left: 2px solid #ffca95;
+  border-radius: 0 14px 14px 0;
+}
+.care-now h3 {
+  color: #ffd2a5;
+}
+.care-now p {
+  color: #fffaea;
+  font-weight: 600;
+}
+.care-dialog {
+  width: min(92%, 620px);
+  color: #fff8ea;
+  background: linear-gradient(135deg, #143f3c, #082324 70%);
+}
+.care-dialog article {
+  padding: clamp(25px, 4vw, 44px);
+}
+.care-dialog article > h3 {
+  margin-top: 1.4em;
+}
+.care-dialog h2 {
+  font-size: clamp(32px, 4vw, 49px);
+}
+.care-dialog p {
+  color: #ecf4ee;
+  line-height: 1.5;
+}
+.care-dialog .btn {
+  background: #fae9cf;
+  color: #15322f;
+}
+.care-dialog article > span,
+.care-dialog .link {
+  color: #c5e7df;
+}
+.care-dialog .close {
+  position: sticky;
+  float: right;
+  top: 12px;
+  background: #143f3c;
+  margin: -9px -9px 0 5px;
+}
+@media (max-aspect-ratio: 91/100) {
+  .care-preview {
+    left: 9vw;
+    width: 80vw;
+    top: 48%;
+    translate: 0;
+    max-height: 40svh;
+    font-size: clamp(13px, 1.8svh, 18px);
+  }
+}
+@media (max-height: 700px), (max-width: 930px) {
+  .care-preview {
+    line-height: 1.38;
+  }
+  .care-preview .care-now {
+    margin: 0.8em 0;
+    padding: 0.78em 1em;
+  }
+  .care-preview h3 {
+    margin-bottom: 0.38em;
+  }
+}
+@media (max-width: 475px) {
+  .care-dialog .btn,
+  .care-dialog .link {
+    display: flex;
+    margin: 18px auto 0;
+  }
+}
+
+@media (min-aspect-ratio: 91/100) and (max-width: 800px) {
+  .care-preview {
+    width: 36vw;
+    left: 5vw;
+  }
+  .care-index, .care-index span {
+    gap: 0.6em;
+    letter-spacing: .08em;
+  }
+  .care-index span::before {
+    display: none;
   }
 }

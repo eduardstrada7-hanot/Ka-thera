@@ -26,7 +26,10 @@ export function useJourney(lite: boolean, setStop: (n: number) => void, open: (i
     watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
     function update(fraction: number) {
       const p = fraction * end;
-      motion.position = p;
+      if (motion.position !== p) {
+        motion.position = p;
+        motion.draw();
+      }
       setStop(Math.round(p));
       root.style.setProperty("--progress", fraction.toString());
       root.style.setProperty("--reveal", step(0.49, 0.86, p).toString());

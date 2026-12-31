@@ -124,7 +124,7 @@ function build(texture: T.Texture, template: T.BufferGeometry) {
 }
 
 function Scene({ ready }: { ready: () => void }) {
-  const { gl, size, camera, scene } = useThree();
+  const { gl, size, camera, scene, invalidate } = useThree();
   const target = useFBO(
     Math.round(size.width * (small ? 0.86 : 1)),
     Math.round(size.height * (small ? 0.86 : 1)),
@@ -154,6 +154,8 @@ function Scene({ ready }: { ready: () => void }) {
   }).current;
 
   useLayoutEffect(() => {
+    motion.draw = invalidate;
+    invalidate();
     scene.background = target.texture;
     // R3F ticks while the composer is still mounting. Only a render of the
     // main scene (not our offscreen sky) can release the loading screen.
@@ -181,13 +183,14 @@ function Scene({ ready }: { ready: () => void }) {
       },
     );
     return () => {
+      motion.draw = () => {};
       cancelAnimationFrame(reveal);
       scene.onAfterRender = previous;
       stopPreparing();
       scene.background = null;
       world.dispose();
     };
-  }, [world, scene, target.texture, cards, ready, stats]);
+  }, [world, scene, target.texture, cards, ready, stats, invalidate]);
 
   useEffect(() => {
     const canvas = gl.domElement;
@@ -231,7 +234,9 @@ function Scene({ ready }: { ready: () => void }) {
   useFrame((_, dt) => {
     // Keep the canvas, bloom and drawing buffer stable. Gradually reduce
     // particle count on slow devices instead of swapping renderers mid-frame.
-    if (stats.presented && !small && stats.frames < 68) {
+    // Sample performance only during continuous animation. Time between
+    // user-driven frames in the opening is idle time, not rendering cost.
+    if (motion.position > 1 && stats.presented && !small && stats.frames < 68) {
       if (++stats.frames > 20) stats.elapsed += dt;
       if (stats.frames === 68 && stats.elapsed > 1.5) stats.targetDensity = 0.62;
     }
@@ -241,6 +246,9 @@ function Scene({ ready }: { ready: () => void }) {
     const t = stats.time,
       p = motion.position,
       aspect = size.width / size.height;
+    // Keep the presented frame at rest until a scroll or deliberate turn.
+    // The gallery and later scenes still animate continuously.
+    if (p > 1) invalidate();
     const mobile = aspect <= 0.91;
     const intro = step(0, 0.99, p),
       leave = step(1, 1.88, p);
@@ -304,11 +312,14 @@ function Scene({ ready }: { ready: () => void }) {
     brain.visible = fade > 0.001;
     if (brain.visible) {
       const free = 1 - step(0.46, 0.99, p);
-      if (p <= 0.46 && !turn.paused) {
-        turn.yaw += turn.spin * dt;
-        const response = turn.dragging ? 28 : 10;
-        turn.renderedYaw = T.MathUtils.damp(turn.renderedYaw, turn.yaw + turn.hoverX, response, dt);
-        turn.renderedPitch = T.MathUtils.damp(turn.renderedPitch, turn.pitch + turn.hoverY, response, dt);
+      if (p <= 0.46) {
+        // Direct manipulation tracks the pointer exactly. Keyboard and reset
+        // settle to an exact angle, then stop requesting WebGL frames.
+        const settle = (angle: number, goal: number) =>
+          turn.dragging || Math.abs(angle - goal) < 0.0001 ? goal : T.MathUtils.damp(angle, goal, 14, dt);
+        turn.renderedYaw = settle(turn.renderedYaw, turn.yaw);
+        turn.renderedPitch = settle(turn.renderedPitch, turn.pitch);
+        if (turn.renderedYaw !== turn.yaw || turn.renderedPitch !== turn.pitch) invalidate();
       }
       // The longest axis can swing vertically. Leave clearance for the header
       // and reset control when looking down on the brain.
@@ -345,7 +356,6 @@ function Scene({ ready }: { ready: () => void }) {
           }
           button.style.opacity = String(alpha);
           button.style.transform = `translate3d(${px - baseX * size.width}px,${py - baseY * size.height}px,0) translate(-50%,-50%)`;
-          button.style.setProperty("--label-offset", `${clamp(px, 87, size.width - 87) - px}px`);
         });
       }
     }
@@ -423,6 +433,7 @@ export default memo(function World({ ready, fail }: { ready: () => void; fail: (
   return (
     <Canvas
       flat
+      frameloop="demand"
       dpr={Math.min(small ? 1.3 : 1.5, devicePixelRatio)}
       camera={{ position: [0, 0, 10], fov: 42, near: 0.1, far: 90 }}
       gl={{ alpha: false, antialias: true, powerPreference: "high-performance" }}

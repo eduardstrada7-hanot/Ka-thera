@@ -23,7 +23,7 @@ import { initBooking } from "./booking/calendar";
 import { site, isPlaceholder } from "./config/site";
 import { applySite } from "./metadata";
 import { care, chapters, clamp, end, gallery, lab, motion, pad } from "./journey/story";
-import { BrainExplorer } from "./journey/BrainExplorer";
+import { BrainExplorer, CareGuide } from "./journey/BrainExplorer";
 import { useJourney } from "./journey/useJourney";
 
 const World = lazy(async () => {
@@ -195,7 +195,7 @@ function Detail({
     <dialog
       ref={ref}
       aria-labelledby="detail"
-      className={id === BOOK ? "calendar" : ""}
+      className={id === BOOK ? "calendar" : item ? "care-dialog" : ""}
       data-lenis-prevent=""
       onCancel={(e) => {
         e.preventDefault();
@@ -213,7 +213,17 @@ function Detail({
           {item ? "Areas of care   /   " + pad(id + 1) : site.name + "   /   Philadelphia"}
         </span>
         <h2 id="detail">{item?.title ?? (id === FAQ ? "Common questions" : "Request a time")}</h2>
-        {item ? <p>{item.copy}</p> : id === FAQ ? <Questions /> : <Calendar />}
+        {item ? (
+          <>
+            <CareGuide item={item} />
+            <h3 className="micro">In therapy</h3>
+            <p>{item.copy}</p>
+          </>
+        ) : id === FAQ ? (
+          <Questions />
+        ) : (
+          <Calendar />
+        )}
         {id !== BOOK && (
           <button className="btn" onClick={() => open(BOOK)}>
             View calendar <Arrow angle={-45} />
