@@ -34,10 +34,35 @@ export const common = /* glsl */ `
   }
 `;
 
-export const atmosphere =
+// The opening shares the gradient with the gallery transition, without
+// computing its animated noise, scattering or particle colors on each drag.
+const gradient =
   common +
   /* glsl */ `
   uniform float travel;
+  vec3 quietLight(vec2 p,float r){
+    vec3 pine=vec3(.028,.126,.136);
+    vec3 mist=mix(pine,vec3(.17,.49,.446),exp(-r*2.45));
+    mist+=vec3(.14,.095,.045)*exp(-length(p-vec2(-.18,.12))*3.9);
+    float reading=aspect<=.91 ? smoothstep(.53,.72,vUv.y) : smoothstep(.18,.59,vUv.x);
+    reading*=mix(1.,smoothstep(.36,.56,vUv.y),smoothstep(.3,.76,travel));
+    return mix(pine,mist,.42+.58*reading);
+  }
+`;
+
+export const opening =
+  gradient +
+  /* glsl */ `
+  void main(){
+    vec2 p=(vUv-center)*vec2(aspect,1.);
+    vec3 color=quietLight(p,length(p))+.026*(hash(gl_FragCoord.xy)-.5);
+    gl_FragColor=vec4(linearize(color),1.);
+  }
+`;
+
+export const atmosphere =
+  gradient +
+  /* glsl */ `
   void main(){
     vec2 p=(vUv-center)*vec2(aspect,1.);
     float t=time*.035, r=length(p);
@@ -52,16 +77,7 @@ export const atmosphere =
     color+=hue*.18*exp(-abs(r-.31)*13.);
     color+=vec3(.32,.41,.6)*exp(-r*12.);
     color*=1.-.6*smoothstep(.35,1.05,r);
-    // A quiet, unpatterned gradient leaves the brain as the only sculpture.
-    if(travel<1.97){
-      vec3 pine=vec3(.028,.126,.136);
-      vec3 mist=mix(pine,vec3(.17,.49,.446),exp(-r*2.45));
-      mist+=vec3(.14,.095,.045)*exp(-length(p-vec2(-.18,.12))*3.9);
-      float reading=aspect<=.91 ? smoothstep(.53,.72,vUv.y) : smoothstep(.18,.59,vUv.x);
-      reading*=mix(1.,smoothstep(.36,.56,vUv.y),smoothstep(.3,.76,travel));
-      mist=mix(pine,mist,.42+.58*reading);
-      color=mix(mist,color,transition);
-    }
+    if(travel<1.97) color=mix(quietLight(p,r),color,transition);
     color+=.026*(hash(gl_FragCoord.xy)-.5);
     gl_FragColor=vec4(linearize(color),1.);
   }

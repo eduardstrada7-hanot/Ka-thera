@@ -34,6 +34,7 @@ function holdPose() {
 export function BrainExplorer({ open }: { open: (index: number) => void }) {
   const pointer = useRef<{ id: number; x: number; y: number; yaw: number; pitch: number } | null>(null);
   const moved = useRef(false);
+  const hoverBlockedUntil = useRef(0);
   const [changed, setChanged] = useState(() => Math.abs(Math.sin(turn.yaw / 2)) > 0.001 || !!turn.pitch);
   const [dragging, setDragging] = useState(false);
   const [preview, setPreview] = useState<number | null>(null);
@@ -56,7 +57,11 @@ export function BrainExplorer({ open }: { open: (index: number) => void }) {
   useEffect(() => {
     motion.draw();
     function dismiss(e: Event) {
-      if (e.type === "scroll" || ("key" in e && e.key === "Escape")) hide();
+      if (e.type === "scroll") {
+        // Scrolling can move a pin under a stationary pointer.
+        hoverBlockedUntil.current = performance.now() + 150;
+        hide();
+      } else if ("key" in e && e.key === "Escape") hide();
     }
     window.addEventListener("scroll", dismiss, { passive: true });
     window.addEventListener("keydown", dismiss);
@@ -111,6 +116,7 @@ export function BrainExplorer({ open }: { open: (index: number) => void }) {
     if (e.pointerId !== pointer.current?.id) return;
     pointer.current = null;
     if (turn.dragging) {
+      hoverBlockedUntil.current = performance.now() + 180;
       turn.renderedYaw = turn.yaw;
       turn.renderedPitch = turn.pitch;
       turn.dragging = false;
@@ -159,43 +165,46 @@ export function BrainExplorer({ open }: { open: (index: number) => void }) {
         }}
         onKeyDown={key}
       >
-        {care.map((item, i) => (
-          <button
-            key={item.slug}
-            className="brain-pin"
-            aria-label={item.title}
-            aria-haspopup="dialog"
-            aria-describedby={preview === i ? "guide-text" : undefined}
-            data-active={preview === i}
-            ref={(el) => {
-              turn.pins[i] = el;
-            }}
-            onPointerEnter={(e) => {
-              // A marker passing under the pointer during reset is not a hover.
-              if (
-                e.pointerType !== "touch" &&
-                !e.buttons &&
-                turn.yaw === turn.renderedYaw &&
-                turn.pitch === turn.renderedPitch
-              )
-                show(i);
-            }}
-            onFocus={(e) => {
-              if (e.currentTarget.matches(":focus-visible")) show(i);
-            }}
-            onBlur={(e) => {
-              if (!e.relatedTarget?.closest(".care-preview")) hide();
-            }}
-            onClick={(e) => {
-              if (e.detail && moved.current) return;
-              holdPose();
-              hide();
-              open(i);
-            }}
-          >
-            <span aria-hidden="true">{pad(i + 1)}</span>
-          </button>
-        ))}
+        <div className="brain-pins">
+          {care.map((item, i) => (
+            <button
+              key={item.slug}
+              className="brain-pin"
+              aria-label={item.title}
+              aria-haspopup="dialog"
+              aria-describedby={preview === i ? "guide-text" : undefined}
+              data-active={preview === i}
+              ref={(el) => {
+                turn.pins[i] = el;
+              }}
+              onPointerEnter={(e) => {
+                // A marker passing under the pointer during reset is not a hover.
+                if (
+                  e.pointerType !== "touch" &&
+                  !e.buttons &&
+                  performance.now() >= hoverBlockedUntil.current &&
+                  turn.yaw === turn.renderedYaw &&
+                  turn.pitch === turn.renderedPitch
+                )
+                  show(i);
+              }}
+              onFocus={(e) => {
+                if (e.currentTarget.matches(":focus-visible")) show(i);
+              }}
+              onBlur={(e) => {
+                if (!e.relatedTarget?.closest(".care-preview")) hide();
+              }}
+              onClick={(e) => {
+                if (e.detail && moved.current) return;
+                holdPose();
+                hide();
+                open(i);
+              }}
+            >
+              <span aria-hidden="true">{pad(i + 1)}</span>
+            </button>
+          ))}
+        </div>
       </div>
       <div className="turn-hint micro">
         {changed ? <button onClick={reset}>Reset view</button> : <span>Drag to turn</span>}

@@ -2,7 +2,6 @@ import * as T from "three";
 import { PLYLoader } from "three/examples/jsm/loaders/PLYLoader.js";
 import cortexURL from "./cortex.ply?url";
 import { useLoader } from "@react-three/fiber";
-import type { Uniforms } from "./objects";
 
 // The modified fsaverage5 mesh carries its attribution and license in the PLY header.
 // Its coordinates use hundredths of a millimetre. Positive Z faces the frontal lobes.
@@ -21,15 +20,15 @@ function cerebellum(side: number) {
     const x = pos.getX(i),
       y = pos.getY(i),
       z = pos.getZ(i);
-    const f = Math.cos(46 * y + 5 * x * x + 3 * z + Math.sin(8 * x) + 2 * x * z);
-    const scale = 1 + 0.035 * f;
+    const f = Math.cos(35 * y + 3 * x * x + 3 * z + 1.2 * Math.sin(6 * x) + 2 * x * z);
+    const scale = 1 + 0.021 * f;
     pos.setXYZ(
       i,
       side * 0.435 + 0.58 * x * scale,
       -1.025 + 0.46 * y * scale - 0.06 * x * side,
       -0.69 + 0.64 * z * scale,
     );
-    light[i] = 145 + 31 * f;
+    light[i] = 158 + 19 * f;
   }
   geo.setAttribute("light", new T.BufferAttribute(light, 1));
   geo.computeVertexNormals();
@@ -38,8 +37,9 @@ function cerebellum(side: number) {
 
 function stem() {
   const profile = [
-    [0.105, -1.99],
-    [0.128, -1.97],
+    [0, -1.99],
+    [0.085, -1.985],
+    [0.128, -1.94],
     [0.14, -1.77],
     [0.174, -1.55],
     [0.23, -1.38],
@@ -63,63 +63,52 @@ function stem() {
   return geo;
 }
 
-// Diffuse light in the sulci keeps the folds legible beneath the glass coating.
+// The depth weights belong to the anatomical mesh. Broad, diffuse lighting
+// reveals the folds without sampling the changing scene behind the model.
 const vertexShader = /* glsl */ `
   attribute float light;
   varying float exposure;
-  varying vec3 vN, vP;
+  varying vec3 vNormalView, local;
   void main(){
-    exposure=light/255.;
-    vec4 p=modelViewMatrix*vec4(position,1.);
-    vP=p.xyz;
-    vN=normalMatrix*normal;
-    gl_Position=projectionMatrix*p;
+    exposure = light / 255.;
+    local = position;
+    vNormalView = normalMatrix * normal;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
   }
 `;
+
 const fragmentShader = /* glsl */ `
-  uniform vec3 tint,accent;
-  uniform sampler2D env;
-  uniform vec2 resolution;
   varying float exposure;
-  varying vec3 vN,vP;
-  void main() {
-    vec3 N=normalize(vN), V=normalize(-vP);
-    float key=max(0.,dot(N,normalize(vec3(-.5,.78,.63))));
-    float fill=max(0.,dot(N,normalize(vec3(.8,.22,.42))));
-    float rim=pow(1.-clamp(dot(V,N),0.,1.),2.15);
-    vec3 R=reflect(-V,N);
-    vec2 uv=gl_FragCoord.xy/resolution;
-    vec2 ref=refract(-V,N,.72).xy*.12;
-    vec3 glass=vec3(textureLod(env,uv+ref*1.08,2.5).r,textureLod(env,uv+ref,2.5).g,textureLod(env,uv+ref*.91,2.5).b);
-    // Translucent jade with a warm edge on the side facing the key light.
-    vec3 jade=vec3(.29,.64,.57);
-    vec3 milk=vec3(.83,.90,.78);
-    vec3 amber=vec3(1.,.71,.5);
-    float sunrise=smoothstep(.18,.95,dot(N,normalize(vec3(-.9,.5,-.18))));
-    vec3 pearl=mix(jade,milk,.18+.62*key);
-    vec3 c=pearl*(.24+.54*key+.28*fill)+.26*sqrt(glass);
-    c=mix(c,amber*(.48+.52*key),sunrise*.76);
-    c+=mix(tint,accent,sunrise)*rim*.60;
-    float soft=pow(max(0.,dot(R,normalize(vec3(-.3,.88,.34)))),9.);
-    float d=R.y+.23*R.x-.68;
-    float width=.07+.42*fwidth(d);
-    float strip=.07/width*exp(-abs(d)/width);
-    c+=vec3(1.,.98,.88)*(.32*soft+.28*strip);
-    c+=tint*exp(-abs(R.x-.72)*10.)*.29;
-    c*=.085+.915*exposure;
-    c+=vec3(.017,.072,.078);
-    gl_FragColor=vec4(pow(c,vec3(2.2)),1.);
+  varying vec3 vNormalView, local;
+  void main(){
+    vec3 n = normalize(vNormalView);
+    float light = 0.5 + 0.5 * dot(n, normalize(vec3(-0.56,0.78,0.60)));
+    float fill = 0.5 + 0.5 * dot(n, normalize(vec3(0.86,0.12,0.46)));
+    float depth = smoothstep(.04,1.,exposure);
+
+    // Very soft variation in tissue color, fixed in object coordinates.
+    vec3 p = local * 10.;
+    vec3 mottling = sin(p + sin(p.zxy * 1.37) + 0.45*sin(p.yzx*2.1));
+    float warmth = dot(mottling, vec3(.035,.022,.028));
+    vec3 rose = vec3(.66,.33,.31);
+    vec3 peach = vec3(1.,.78,.68);
+    vec3 tissue = mix(rose,peach,.15 + .72*depth + warmth);
+    vec3 color = tissue * (.37 + .61*light*light + .15*fill);
+    color *= mix(vec3(.55,.51,.53),vec3(1.),depth);
+    color += vec3(.080,.045,.047) * (1.-depth);
+    color += vec3(.018,.047,.045) * fill;
+    gl_FragColor = vec4(pow(clamp(color,0.,.965),vec3(2.2)),1.);
     #include <colorspace_fragment>
   }
 `;
 
-export function cortex(uniforms: Uniforms, template: T.BufferGeometry) {
+export function cortex(template: T.BufferGeometry) {
   // Leave the loader cache unchanged when motion is toggled.
   const geo = template.clone();
   geo.scale(0.00021, 0.00021, 0.00021);
   geo.computeVertexNormals();
   const brain = new T.Group();
-  const material = new T.ShaderMaterial({ uniforms, vertexShader, fragmentShader });
+  const material = new T.ShaderMaterial({ vertexShader, fragmentShader });
   for (const part of [geo, cerebellum(-1), cerebellum(1), stem()]) {
     brain.add(new T.Mesh(part, material));
   }

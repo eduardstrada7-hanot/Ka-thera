@@ -2,10 +2,19 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useFBO } from "@react-three/drei/core/Fbo.js";
 import { Bloom, EffectComposer } from "@react-three/postprocessing";
+import type { EffectComposer as Composer } from "postprocessing";
 import * as T from "three";
 import { prepareLandscapes, lettering } from "./art";
 import { randomSource } from "./landscape";
-import { atmosphere, clipVertex, panel, particleFragment, particleVertex, surfaceVertex } from "./shaders";
+import {
+  atmosphere,
+  clipVertex,
+  opening,
+  panel,
+  particleFragment,
+  particleVertex,
+  surfaceVertex,
+} from "./shaders";
 import { spinalColumn } from "./spine";
 import { turn } from "./BrainExplorer";
 import { careLandmarks, cortex, useHemispheres } from "./brain";
@@ -76,9 +85,22 @@ function build(texture: T.Texture, template: T.BufferGeometry) {
     river = particles(u, 1, small ? 18000 : 62000);
   sky.add(stars, river);
   const scene = new T.Group();
+  const gradient = new T.Mesh(
+    plane,
+    new T.ShaderMaterial({
+      uniforms: u,
+      vertexShader: clipVertex,
+      fragmentShader: finish(opening),
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
+  gradient.frustumCulled = false;
+  gradient.renderOrder = -10;
+  scene.add(gradient);
   const dust = particles(u, 2, small ? 1400 : 5300);
   dust.renderOrder = 12;
-  const brain = cortex(u, template),
+  const brain = cortex(template),
     landmarks = careLandmarks(brain),
     spine = spinalColumn(u),
     tunnel = laboratory(u),
@@ -120,11 +142,27 @@ function build(texture: T.Texture, template: T.BufferGeometry) {
         }
       });
   }
-  return { u, scene, sky, stars, river, dust, landmarks, brain, spine, tunnel, seal, cards, dispose };
+  return {
+    u,
+    scene,
+    gradient,
+    sky,
+    stars,
+    river,
+    dust,
+    landmarks,
+    brain,
+    spine,
+    tunnel,
+    seal,
+    cards,
+    dispose,
+  };
 }
 
 function Scene({ ready }: { ready: () => void }) {
   const { gl, size, camera, scene, invalidate } = useThree();
+  const composer = useRef<Composer>(null);
   const target = useFBO(
     Math.round(size.width * (small ? 0.86 : 1)),
     Math.round(size.height * (small ? 0.86 : 1)),
@@ -137,7 +175,7 @@ function Scene({ ready }: { ready: () => void }) {
   );
   const template = useHemispheres();
   const world = useMemo(() => build(target.texture, template), [target.texture, template]);
-  const { u, sky, stars, river, dust, landmarks, brain, spine, tunnel, seal, cards } = world;
+  const { u, gradient, sky, stars, river, dust, landmarks, brain, spine, tunnel, seal, cards } = world;
   const stats = useRef({
     presented: false,
     frames: 0,
@@ -146,8 +184,6 @@ function Scene({ ready }: { ready: () => void }) {
     density: small ? 0.62 : 1,
     targetDensity: small ? 0.62 : 1,
     mouse: new T.Vector2(),
-    backgroundWidth: 0,
-    backgroundHeight: 0,
     view: new T.Vector3(),
     projected: new T.Vector3(),
     pinPositions: care.map(() => new T.Vector2()),
@@ -156,9 +192,7 @@ function Scene({ ready }: { ready: () => void }) {
   useLayoutEffect(() => {
     motion.draw = invalidate;
     invalidate();
-    scene.background = target.texture;
-    // R3F ticks while the composer is still mounting. Only a render of the
-    // main scene (not our offscreen sky) can release the loading screen.
+    // Release the loader only after the first complete scene has rendered.
     const previous = scene.onAfterRender;
     let reveal = 0;
     scene.onAfterRender = (...args) => {
@@ -232,8 +266,6 @@ function Scene({ ready }: { ready: () => void }) {
   }, [gl, camera, cards, size]);
 
   useFrame((_, dt) => {
-    // Keep the canvas, bloom and drawing buffer stable. Gradually reduce
-    // particle count on slow devices instead of swapping renderers mid-frame.
     // Sample performance only during continuous animation. Time between
     // user-driven frames in the opening is idle time, not rendering cost.
     if (motion.position > 1 && stats.presented && !small && stats.frames < 68) {
@@ -326,10 +358,11 @@ function Scene({ ready }: { ready: () => void }) {
       const tilt = Math.abs(Math.sin(turn.renderedPitch * free));
       brain.position.set((x - 0.5) * w, (y - 0.5) * 0.768 * z + 0.18 * sizeFactor * (1 - tilt), 0);
       brain.scale.setScalar(sizeFactor * (1 - 0.14 * tilt));
-      // Tilt in screen space after yaw. Wrap only the scroll blend to avoid
-      // unwinding several revolutions when the visitor leaves the opening.
-      const yaw = Math.atan2(Math.sin(turn.renderedYaw), Math.cos(turn.renderedYaw));
-      brain.rotation.set(0.12 + turn.renderedPitch * free, -1.53 + yaw * free + 1.68 * intro, -0.025, "XYZ");
+      // Start the return only after interaction ends. Take the shortest arc
+      // from the last user pose to the practice view.
+      const fromFront = turn.renderedYaw - 1.68;
+      const offset = Math.atan2(Math.sin(fromFront), Math.cos(fromFront));
+      brain.rotation.set(0.12 + turn.renderedPitch * free, 0.15 + offset * free, -0.025, "XYZ");
       if (p < 0.5) {
         brain.updateMatrixWorld();
         const eye = brain.worldToLocal(stats.view.copy(camera.position));
@@ -346,8 +379,12 @@ function Scene({ ready }: { ready: () => void }) {
           const px = ((v.x + 1) * size.width) / 2,
             py = ((1 - v.y) * size.height) / 2;
           const pin = stats.pinPositions[i].set(px, py);
-          const overlaps = stats.pinPositions.some((other, j) => j < i && other.distanceTo(pin) < clearance);
-          const alpha = overlaps ? 0 : visible * step(0.04, 0.28, facing) * step(0.02, 0.28, Math.abs(eye.x));
+          let separation = 1;
+          for (let j = 0; j < i; j++) {
+            const distance = stats.pinPositions[j].distanceTo(pin);
+            separation = Math.min(separation, step(0.82 * clearance, clearance, distance));
+          }
+          const alpha = separation * visible * step(0.04, 0.28, facing) * step(0.02, 0.28, Math.abs(eye.x));
           const hidden = alpha < 0.03;
           if (button.hidden !== hidden) button.hidden = hidden;
           if (hidden) {
@@ -416,17 +453,43 @@ function Scene({ ready }: { ready: () => void }) {
     seal.position.y = out * 2.14;
     seal.scale.setScalar(gold * (mobile ? Math.min(0.85, aspect * 1.34) : 1) * (1 - out * 0.64));
     seal.rotation.set(0.12 * Math.cos(t), 0.38 * Math.sin(0.58 * t) + (1 - gold) * 5, 0.18 * t);
-    // At rest the backdrop is constant, even while turning the brain.
-    // Reuse its reflection texture until scrolling or resizing changes it.
-    if (p > 0 || stats.backgroundWidth !== size.width || stats.backgroundHeight !== size.height) {
+    // Present one complete, opaque frame. While the brain is visible, draw
+    // straight to the antialiased canvas with no bloom or reflection passes.
+    const effects = composer.current;
+    gl.autoClear = true;
+    gradient.visible = p <= 1;
+    if (gradient.visible) {
+      scene.background = null;
+      gl.render(scene, camera);
+    } else {
+      scene.background = target.texture;
       gl.setRenderTarget(target);
       gl.render(sky, camera);
       gl.setRenderTarget(null);
-      stats.backgroundWidth = p > 0 ? 0 : size.width;
-      stats.backgroundHeight = size.height;
+      if (effects && !brain.visible) {
+        effects.render(dt);
+      } else {
+        gl.render(scene, camera);
+      }
     }
-  }, -1);
-  return <primitive object={world.scene} />;
+  }, 1);
+
+  // A disabled composer still owns its passes. Only render it explicitly
+  // after the opening, and keep its targets aligned with the same canvas.
+  useLayoutEffect(() => {
+    composer.current?.setSize(size.width, size.height);
+  }, [size.width, size.height]);
+
+  return (
+    <>
+      <primitive object={world.scene} />
+      {!small && (
+        <EffectComposer ref={composer} enabled={false} multisampling={2}>
+          <Bloom mipmapBlur intensity={0.49} luminanceThreshold={0.83} radius={0.65} />
+        </EffectComposer>
+      )}
+    </>
+  );
 }
 
 export default memo(function World({ ready, fail }: { ready: () => void; fail: () => void }) {
@@ -440,11 +503,6 @@ export default memo(function World({ ready, fail }: { ready: () => void; fail: (
       onCreated={({ gl }) => gl.domElement.addEventListener("webglcontextlost", fail, { once: true })}
     >
       <Scene ready={ready} />
-      {!small && (
-        <EffectComposer multisampling={2}>
-          <Bloom mipmapBlur intensity={0.49} luminanceThreshold={0.83} radius={0.65} />
-        </EffectComposer>
-      )}
     </Canvas>
   );
 });

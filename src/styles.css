@@ -964,6 +964,17 @@ summary {
 .brain-pad[data-dragging="true"] {
   cursor: grabbing;
 }
+.brain-pins {
+  pointer-events: none;
+  transition: opacity 140ms ease-out;
+}
+.brain-pin {
+  pointer-events: auto;
+}
+.brain-pad[data-dragging="true"] .brain-pins {
+  opacity: 0;
+  transition-duration: 70ms;
+}
 .brain-pad[data-dragging="true"] .brain-pin {
   pointer-events: none;
 }
