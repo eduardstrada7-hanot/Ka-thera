@@ -15,54 +15,6 @@ function crystal(base: Uniforms, metal: number, lines = 0) {
   });
 }
 
-// Polished continuous rings. The fine concentric inlays live in the
-// material so they cannot alternate depth with the glass as it rotates.
-const haloGlass = /* glsl */ `
-  varying vec2 vUv;
-  varying vec3 vN, vP;
-  uniform sampler2D env;
-  uniform vec2 resolution;
-  uniform float aspect, metal;
-  void main(){
-    vec3 n=normalize(vN), eye=normalize(-vP);
-    vec3 r=reflect(-eye,n);
-    float rim=pow(1.-clamp(dot(eye,n),0.,1.),2.);
-    vec2 uv=gl_FragCoord.xy/resolution;
-    vec2 bend=refract(-eye,n,.7).xy * vec2(.14/aspect,.14);
-    vec3 through=sqrt(textureLod(env,uv+bend,3.).rgb);
-    vec3 brass=mix(vec3(.66,.36,.18),vec3(1.,.86,.62),.5+.5*r.y);
-    vec3 hue=mix(vec3(.28,.66,.6),brass,metal);
-    float key=dot(r,normalize(vec3(-.54,.8,.37)));
-    float shoulder=dot(r,normalize(vec3(.66,-.45,.6)));
-    float light=pow(max(0.,key),5.)+.78*pow(max(0.,shoulder),7.);
-    float groove=cos(31.416*vUv.y);
-    float inlay=smoothstep(.48,1.,groove)*(1.-smoothstep(.025,.095,fwidth(vUv.y)));
-    vec3 c=mix(.74*through,.52*hue,metal)+hue*(.18+.38*rim);
-    c+=vec3(1.,.92,.77)*(.4*rim+.14*inlay+.74*light);
-    gl_FragColor=vec4(pow(c,vec3(2.2)),1.);
-  }
-`;
-
-export function portal(u: Uniforms) {
-  const group = new T.Group();
-  for (const [radius, width, z, metal] of [
-    [2.51, 0.16, 0, 0.14],
-    [2.24, 0.031, -0.09, 0.94],
-    [2.76, 0.042, 0.06, 0.96],
-    [2.99, 0.023, -0.06, 0.73],
-  ]) {
-    const material = new T.ShaderMaterial({
-      uniforms: { ...u, metal: { value: metal } },
-      vertexShader: surfaceVertex,
-      fragmentShader: finish(haloGlass),
-    });
-    const ring = new T.Mesh(new T.TorusGeometry(radius, width, width > 0.1 ? 64 : 20, 240), material);
-    ring.position.z = z;
-    group.add(ring);
-  }
-  return group;
-}
-
 export function laboratory(u: Uniforms) {
   const group = new T.Group();
   const metal = crystal(u, 0.83, 1);

@@ -125,3 +125,34 @@ export function cortex(uniforms: Uniforms, template: T.BufferGeometry) {
   }
   return brain;
 }
+
+// Navigation landmarks, not anatomical claims. Sample the outer cortex once
+// on each hemisphere, then project those local points with the moving mesh.
+export function careLandmarks(brain: T.Group) {
+  const positions = (brain.children[0] as T.Mesh).geometry.attributes.position;
+  const spots = [
+    [0.59, 0.81],
+    [-0.38, 0.86],
+    [-1.16, 0.36],
+    [1.26, 0.08],
+    [0.22, 0.18],
+    [-0.53, -0.05],
+    [0.66, -0.66],
+    [-1.14, -0.52],
+  ];
+  return spots.map(([z, y]) =>
+    [1, -1].map((side) => {
+      const anchor = new T.Vector3();
+      let best = -Infinity;
+      for (let i = 0; i < positions.count; i++) {
+        const distance = (positions.getY(i) - y) ** 2 + (positions.getZ(i) - z) ** 2;
+        const score = side * positions.getX(i) - distance * 17;
+        if (score > best) {
+          anchor.fromBufferAttribute(positions, i);
+          best = score;
+        }
+      }
+      return anchor;
+    }),
+  );
+}

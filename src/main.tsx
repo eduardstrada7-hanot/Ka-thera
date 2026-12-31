@@ -6,13 +6,24 @@ import "@fontsource/space-grotesk/latin-600.css";
 import "lenis/dist/lenis.css";
 import "./styles.css";
 import "./booking/form.css";
-import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Component,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createRoot } from "react-dom/client";
 import { gsap } from "gsap";
 import { initBooking } from "./booking/calendar";
 import { site, isPlaceholder } from "./config/site";
 import { applySite } from "./metadata";
 import { care, chapters, clamp, end, gallery, lab, motion, pad } from "./journey/story";
+import { BrainExplorer } from "./journey/BrainExplorer";
 import { useJourney } from "./journey/useJourney";
 
 const World = lazy(async () => {
@@ -162,7 +173,9 @@ function Detail({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const item = care[id];
-  useEffect(() => {
+  // Close while the dialog is still attached so focus returns to the trigger
+  // and the scroll lock observer always receives the open attribute change.
+  useLayoutEffect(() => {
     const el = ref.current!;
     el.showModal();
     el.scrollTop = 0;
@@ -236,7 +249,7 @@ function App() {
   }, []);
   const open = useCallback(
     (id: number) => {
-      if (id >= 0) {
+      if (id >= 0 && motion.position >= gallery - 0.5) {
         motion.selected = id;
         gsap.to(motion, { zoom: 1, duration: lite ? 0 : 0.76, ease: "power3.inOut", overwrite: true });
       }
@@ -305,7 +318,17 @@ function App() {
           </div>
         ) : (
           <div className={"still " + (stop >= lab + 1 ? "warm" : "")}>
-            <Mark />
+            {stop === 0 ? (
+              <div className="still-care" role="group" aria-label="Areas of care">
+                {care.map((item, i) => (
+                  <button key={item.slug} onClick={() => open(i)}>
+                    {item.title}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              stop >= gallery && <Mark />
+            )}
           </div>
         )}
         <header>
@@ -359,6 +382,7 @@ function App() {
             </p>
           </section>
         )}
+        {!lite && stop === 0 && <BrainExplorer open={open} />}
         {inGallery && (
           <>
             {lite && (

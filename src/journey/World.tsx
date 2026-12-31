@@ -7,8 +7,9 @@ import { prepareLandscapes, lettering } from "./art";
 import { randomSource } from "./landscape";
 import { atmosphere, clipVertex, panel, particleFragment, particleVertex, surfaceVertex } from "./shaders";
 import { spinalColumn } from "./spine";
-import { cortex, useHemispheres } from "./brain";
-import { emblem, finish, laboratory, portal, type Uniforms } from "./objects";
+import { turn } from "./BrainExplorer";
+import { careLandmarks, cortex, useHemispheres } from "./brain";
+import { emblem, finish, laboratory, type Uniforms } from "./objects";
 import { care, clamp, gallery, lab, motion, step } from "./story";
 
 const small = matchMedia("(max-width: 720px)").matches || navigator.hardwareConcurrency <= 4;
@@ -77,12 +78,12 @@ function build(texture: T.Texture, template: T.BufferGeometry) {
   const scene = new T.Group();
   const dust = particles(u, 2, small ? 1400 : 5300);
   dust.renderOrder = 12;
-  const gate = portal(u),
-    brain = cortex(u, template),
+  const brain = cortex(u, template),
+    landmarks = careLandmarks(brain),
     spine = spinalColumn(u),
     tunnel = laboratory(u),
     seal = emblem(u);
-  scene.add(dust, gate, brain, spine.group, tunnel, seal);
+  scene.add(dust, brain, spine.group, tunnel, seal);
   const cards = care.map((item, i) => {
     const mesh = new T.Mesh(
       plane,
@@ -119,7 +120,7 @@ function build(texture: T.Texture, template: T.BufferGeometry) {
         }
       });
   }
-  return { u, scene, sky, stars, river, dust, gate, brain, spine, tunnel, seal, cards, dispose };
+  return { u, scene, sky, stars, river, dust, landmarks, brain, spine, tunnel, seal, cards, dispose };
 }
 
 function Scene({ ready }: { ready: () => void }) {
@@ -136,7 +137,7 @@ function Scene({ ready }: { ready: () => void }) {
   );
   const template = useHemispheres();
   const world = useMemo(() => build(target.texture, template), [target.texture, template]);
-  const { u, sky, stars, river, dust, gate, brain, spine, tunnel, seal, cards } = world;
+  const { u, sky, stars, river, dust, landmarks, brain, spine, tunnel, seal, cards } = world;
   const stats = useRef({
     presented: false,
     frames: 0,
@@ -145,6 +146,11 @@ function Scene({ ready }: { ready: () => void }) {
     density: small ? 0.62 : 1,
     targetDensity: small ? 0.62 : 1,
     mouse: new T.Vector2(),
+    backgroundWidth: 0,
+    backgroundHeight: 0,
+    view: new T.Vector3(),
+    projected: new T.Vector3(),
+    pinPositions: care.map(() => new T.Vector2()),
   }).current;
 
   useLayoutEffect(() => {
@@ -248,9 +254,10 @@ function Scene({ ready }: { ready: () => void }) {
     // Wrap the winding seam behind the sculpture, never across the visible panels.
     const wrap = (d: number) => d - Math.round(d / care.length) * care.length;
     const slot = p - gallery + (selected < 0 ? 0 : wrap(selected - p + gallery) * zoom);
-    const x = mix(mobile ? 0.5 : 0.683, mobile ? 0.5 : 0.746, intro);
-    const y = mobile ? 0.726 : 0.5 + 0.13 * intro;
-    const scale = mobile ? Math.min(0.366, aspect * 0.84) : Math.min(0.88, aspect * 0.55);
+    const baseX = mobile ? 0.5 : 0.68;
+    const baseY = mobile ? 0.26 : 0.5;
+    const x = mix(baseX, mobile ? 0.5 : 0.746, intro);
+    const y = 1 - baseY + (mobile ? 0 : 0.13 * intro);
     u.center.value.set(mix(x, 0.5, leave), mix(y, 0.5, leave) + 0.282 * out);
     u.time.value = t;
     u.aspect.value = aspect;
@@ -273,49 +280,75 @@ function Scene({ ready }: { ready: () => void }) {
     for (const points of [stars, river, dust]) {
       const count = points.geometry.attributes.seed.count;
       points.geometry.setDrawRange(0, Math.floor(count * stats.density));
+      points.visible = leave > 0;
       points.material.uniforms.opacity.value =
-        (points === stars
-          ? mix(0.31, 0.87, leave)
-          : points === dust
-            ? 0.23 * leave
-            : mix(0.39, 0.78, leave)) *
+        leave *
+        (points === stars ? 0.87 : points === dust ? 0.23 : 0.78) *
         (1 - enterLab * 0.87 * (1 - gold)) *
         (1 - out * 0.75);
     }
     stats.mouse.x = T.MathUtils.damp(stats.mouse.x, motion.x, 3.8, dt);
     stats.mouse.y = T.MathUtils.damp(stats.mouse.y, motion.y, 3.8, dt);
-    const mx = stats.mouse.x,
-      my = stats.mouse.y;
+    const mx = stats.mouse.x * leave,
+      my = stats.mouse.y * leave;
     const z =
       10 - 0.66 * intro * (1 - leave) - 0.74 * Math.sin(leave * Math.PI) - 1.4 * Math.sin(enterLab * Math.PI);
     camera.position.set(mx * 0.29, my * 0.21, z);
     camera.lookAt(mx * 0.065, my * 0.046, 0);
     camera.updateMatrixWorld();
-    // Keep the halo behind the cortex, then recede before the gallery arrives.
     const fade = 1 - step(1.02, 1.36, p);
-    const halo = 1.38;
-    gate.visible = fade > 0.001;
-    const haloDepth = z * halo;
-    gate.position.set((x - 0.5) * 0.768 * aspect * haloDepth, (y - 0.5) * 0.768 * haloDepth, z - haloDepth);
-    gate.rotation.set(
-      0.23 + 0.055 * Math.cos(0.23 * t),
-      -0.36 - 0.085 * Math.sin(t * 0.2) - intro * 1.63 - leave * 1.02,
-      -0.53 + t * 0.046 + intro * 1.53,
-      "ZXY",
-    );
-    gate.scale.setScalar(halo * scale * fade * (1 - 0.41 * intro));
-    const w = (7.68 * aspect * z) / 10;
-    const brainScale = mobile ? Math.min(0.69, aspect * 1.38) : Math.min(1.26, aspect * 0.745);
-    const sizeFactor = brainScale * fade * (1 - 0.39 * intro);
+    const w = 0.768 * aspect * z;
+    const full = mobile ? Math.min(0.74, aspect * 1.67) : Math.min(1.56, aspect * 0.924);
+    const smallBrain = mobile ? Math.min(0.42, aspect * 0.84) : Math.min(0.77, aspect * 0.46);
+    const sizeFactor = mix(full, smallBrain, intro) * fade;
     brain.visible = fade > 0.001;
-    brain.position.set((x - 0.5) * w, (y - 0.5) * 0.768 * z + 0.2 * sizeFactor, 0);
-    brain.scale.setScalar(sizeFactor);
-    brain.rotation.set(
-      0.18 + 0.04 * Math.cos(t * 0.32),
-      -1.22 + 0.18 * Math.sin(t * 0.18) + 0.22 * mx + 1.5 * intro,
-      -0.025,
-      "YXZ",
-    );
+    if (brain.visible) {
+      const free = 1 - step(0.46, 0.99, p);
+      if (p <= 0.46 && !turn.paused) {
+        turn.yaw += turn.spin * dt;
+        const response = turn.dragging ? 28 : 10;
+        turn.renderedYaw = T.MathUtils.damp(turn.renderedYaw, turn.yaw + turn.hoverX, response, dt);
+        turn.renderedPitch = T.MathUtils.damp(turn.renderedPitch, turn.pitch + turn.hoverY, response, dt);
+      }
+      // The longest axis can swing vertically. Leave clearance for the header
+      // and reset control when looking down on the brain.
+      const tilt = Math.abs(Math.sin(turn.renderedPitch * free));
+      brain.position.set((x - 0.5) * w, (y - 0.5) * 0.768 * z + 0.18 * sizeFactor * (1 - tilt), 0);
+      brain.scale.setScalar(sizeFactor * (1 - 0.14 * tilt));
+      // Tilt in screen space after yaw. Wrap only the scroll blend to avoid
+      // unwinding several revolutions when the visitor leaves the opening.
+      const yaw = Math.atan2(Math.sin(turn.renderedYaw), Math.cos(turn.renderedYaw));
+      brain.rotation.set(0.12 + turn.renderedPitch * free, -1.53 + yaw * free + 1.68 * intro, -0.025, "XYZ");
+      if (p < 0.5) {
+        brain.updateMatrixWorld();
+        const eye = brain.worldToLocal(stats.view.copy(camera.position));
+        const side = eye.x > 0 ? 0 : 1;
+        eye.normalize();
+        const visible = 1 - step(0.18, 0.47, p);
+        const clearance = Math.min(42, size.width * 0.105, size.height * 0.059);
+        landmarks.forEach((pair, i) => {
+          const button = turn.pins[i];
+          if (!button) return;
+          const v = stats.projected.copy(pair[side]);
+          const facing = v.dot(eye) / v.length();
+          v.applyMatrix4(brain.matrixWorld).project(camera);
+          const px = ((v.x + 1) * size.width) / 2,
+            py = ((1 - v.y) * size.height) / 2;
+          const pin = stats.pinPositions[i].set(px, py);
+          const overlaps = stats.pinPositions.some((other, j) => j < i && other.distanceTo(pin) < clearance);
+          const alpha = overlaps ? 0 : visible * step(0.04, 0.28, facing) * step(0.02, 0.28, Math.abs(eye.x));
+          const hidden = alpha < 0.03;
+          if (button.hidden !== hidden) button.hidden = hidden;
+          if (hidden) {
+            pin.set(-1000, -1000);
+            return;
+          }
+          button.style.opacity = String(alpha);
+          button.style.transform = `translate3d(${px - baseX * size.width}px,${py - baseY * size.height}px,0) translate(-50%,-50%)`;
+          button.style.setProperty("--label-offset", `${clamp(px, 87, size.width - 87) - px}px`);
+        });
+      }
+    }
 
     const orbit = step(1.68, 2, p);
     const reveal = step(1.22, 1.5, p) * (1 - enterLab);
@@ -373,9 +406,15 @@ function Scene({ ready }: { ready: () => void }) {
     seal.position.y = out * 2.14;
     seal.scale.setScalar(gold * (mobile ? Math.min(0.85, aspect * 1.34) : 1) * (1 - out * 0.64));
     seal.rotation.set(0.12 * Math.cos(t), 0.38 * Math.sin(0.58 * t) + (1 - gold) * 5, 0.18 * t);
-    gl.setRenderTarget(target);
-    gl.render(sky, camera);
-    gl.setRenderTarget(null);
+    // At rest the backdrop is constant, even while turning the brain.
+    // Reuse its reflection texture until scrolling or resizing changes it.
+    if (p > 0 || stats.backgroundWidth !== size.width || stats.backgroundHeight !== size.height) {
+      gl.setRenderTarget(target);
+      gl.render(sky, camera);
+      gl.setRenderTarget(null);
+      stats.backgroundWidth = p > 0 ? 0 : size.width;
+      stats.backgroundHeight = size.height;
+    }
   }, -1);
   return <primitive object={world.scene} />;
 }

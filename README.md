@@ -32,7 +32,9 @@ The Vite build type-checks the application and outputs a static site. React driv
 
 ## Brain and spine sculptures
 
-The opening places the brain in front of the glass rings. As the panels pass each other, the gallery reveals the articulated column in `src/journey/spine.ts`. It uses four instanced meshes for the cervical, thoracic and lumbar vertebrae and the tapered base. Each joint follows the tangent of a moving curve. The scroll distance in `World.tsx` turns the column by a quarter turn per panel.
+The opening isolates the brain. Drag or swipe horizontally to rotate it, drag vertically with a mouse to tilt it, or hover near either side to keep turning. With the brain focused, use the arrow keys to turn and Home to reset. Each numbered marker opens a care area. The markers are navigation links with matching positions on both hemispheres, without clinical significance. Reduced motion mode presents the same options as a list.
+
+As the panels pass each other, the gallery reveals the articulated column in `src/journey/spine.ts`. It uses four instanced meshes for the cervical, thoracic and lumbar vertebrae and the tapered base. Each joint follows the tangent of a moving curve. The scroll distance in `World.tsx` turns the column by a quarter turn per panel.
 
 The paired hemispheres in `src/journey/cortex.ply` adapt the [FreeSurfer fsaverage5 template](https://nilearn.github.io/stable/modules/description/fsaverage5.html) distributed with Nilearn 0.14.1. The mesh uses smoothed and quantized coordinates, with shading weights derived from the original sulcal depth and local surface curvature. `brain.ts` adds a stylized cerebellum and brainstem. This is an artistic illustration. The [FreeSurfer license and attribution](public/brain-license.txt) travel with the PLY header and the static build.
 
