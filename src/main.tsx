@@ -386,9 +386,17 @@ function App() {
                 Explore care <Arrow angle={-45} />
               </button>
             )}
-            <p className="introText">
+            <button
+              type="button"
+              className="introText"
+              disabled={stop !== 1}
+              aria-haspopup="dialog"
+              title="Open booking calendar"
+              onClick={() => open(BOOK)}
+            >
               Private therapy for adults with {site.name}. Meet in Philadelphia or online.
-            </p>
+              <span className="sr"> Open booking calendar</span>
+            </button>
           </section>
         )}
         {!lite && stop === 0 && <BrainExplorer open={open} />}

@@ -261,7 +261,16 @@ nav button:hover,
   pointer-events: auto;
   opacity: var(--intro);
 }
+.introText:enabled {
+  pointer-events: auto;
+}
+.introText:is(:hover, :focus-visible) {
+  color: #ffcf9f;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .introText {
+  text-align: left;
   position: absolute;
   right: 8vw;
   top: 59%;
